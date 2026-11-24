@@ -49,16 +49,12 @@ code,pre{font-family:var(--mono);font-size:.875em}
 .top nav a:hover{color:var(--ink)}
 .top nav .gh{display:flex}
 
-/* 首屏：左边是竖排的侧标，右边是导语和整理示意 */
-.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:64px;padding:24px 0 112px}
-.obi{position:relative;display:flex;flex-direction:column;align-items:center;gap:36px;padding:40px 30px 32px;background:var(--sleeve);color:var(--cream);border-radius:2px;align-self:start}
-.obi::after{content:"";position:absolute;inset:8px;border:1px solid color-mix(in srgb,#c9954a 55%,transparent);pointer-events:none}
-.obi svg{width:40px;height:40px}
-.obi h1{writing-mode:vertical-rl;font:300 68px/1.25 var(--display);letter-spacing:.1em;white-space:nowrap}
-.obi h1 span{display:block}
-.obi p{font:500 17px/1.3 var(--display);letter-spacing:.06em;color:var(--cream-2);text-align:center}
-.side{min-width:0;padding-top:12px}
-.lead{max-width:31em;font-size:19px;line-height:1.8;color:var(--ink-2)}
+/* 首屏：标题与导语并排，下面是整理示意 */
+.hero{padding:40px 0 112px}
+.intro{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:64px;align-items:end}
+.hero h1{font:300 clamp(36px,4.1vw,58px)/1.3 var(--display);letter-spacing:.02em}
+.hero h1 span{display:block;white-space:nowrap}
+.lead{text-wrap:pretty;max-width:30em;font-size:18px;line-height:1.8;color:var(--ink-2)}
 .lead b{font-weight:500;color:var(--ink)}
 .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
 .btn{display:inline-flex;align-items:center;gap:10px;height:46px;padding:0 22px;border:1px solid var(--rule);border-radius:4px;color:var(--ink);text-decoration:none;font-size:15px;transition:background-color .15s}
@@ -67,7 +63,7 @@ code,pre{font-family:var(--mono);font-size:.875em}
 .btn.primary:hover{background:var(--gold-soft)}
 
 /* 整理示意：同一张专辑的四个文件夹连到四个版本 */
-.sorter{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:0 clamp(48px,7vw,104px);margin:56px 0 0}
+.sorter{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:0 clamp(56px,9vw,140px);margin:72px 0 0;padding-top:36px;border-top:1px solid var(--rule)}
 .sorter>figcaption{grid-column:1/-1;display:flex;justify-content:space-between;gap:24px;margin-bottom:18px;font-size:14px;color:var(--ink-3)}
 .wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .wires path{fill:none;stroke:var(--gold);stroke-width:1.25;opacity:.4;transition:opacity .2s,stroke-width .2s}
@@ -158,12 +154,10 @@ footer ul{display:flex;flex-wrap:wrap;gap:8px 24px}
   .top{height:68px}
   .top nav ul{gap:20px}
   .top nav .hide-s{display:none}
-  .hero{grid-template-columns:minmax(0,1fr);gap:32px;padding:4px 0 72px}
-  /* 窄屏把侧标横过来，放在页首 */
-  .obi{flex-direction:row;padding:26px 24px}
-  .obi h1{writing-mode:horizontal-tb;font-size:clamp(32px,9vw,44px);letter-spacing:.04em;white-space:normal}
-  .obi svg,.obi p{display:none}
-  .side{padding-top:0}
+  .hero{padding:16px 0 72px}
+  .intro{grid-template-columns:minmax(0,1fr);gap:24px}
+  /* 第一行九个字刚好排满一行 */
+  .hero h1{font-size:calc((100vw - 40px) / 9.8)}
   .lead{font-size:17px}
   .sorter{margin-top:44px}
   .sources{gap:6px}
@@ -177,7 +171,7 @@ footer ul{display:flex;flex-wrap:wrap;gap:8px 24px}
   .after,.open{gap:36px}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
-@media (forced-colors:active){.wires path{stroke:CanvasText}.ver[aria-pressed=true]{outline:2px solid Highlight}.obi{border:1px solid CanvasText}}
+@media (forced-colors:active){.wires path{stroke:CanvasText}.ver[aria-pressed=true]{outline:2px solid Highlight}}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -201,18 +195,16 @@ footer ul{display:flex;flex-wrap:wrap;gap:8px 24px}
 
   <main>
   <section class="hero" aria-labelledby="hero-title">
-    <div class="obi">
-      <svg aria-hidden="true" style="--hole:var(--sleeve);color:var(--cream)"><use href="#i-mark"/></svg>
-      <h1 id="hero-title"><span>把音乐文件夹</span><span>变成唱片室</span></h1>
-      <p>ROOMusic</p>
-    </div>
-
-    <div class="side">
-      <p class="lead"><b>ROOMusic 是装在你自己机器上的音乐库。</b>它按专辑、版本、碟和曲目理解你的音乐，而不只是列出文件夹；给家里人各开一个账号，在浏览器里听，或者推到家里的音箱。</p>
+    <div class="intro">
+      <h1 id="hero-title"><span>按专辑和版本整理的</span><span>私人音乐库</span></h1>
+      <div>
+      <p class="lead"><b>ROOMusic 装在你自己的机器上。</b>它不只是列出文件夹：同一张专辑的不同版本、碟和曲目都分得清楚。家里人各用各的账号，在浏览器里听，或者推到家里的音箱。</p>
       <div class="actions">
         <a class="btn primary" href="#install"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>安装</a>
         <a class="btn" href="https://github.com/qlqqs/ROOMusic"><svg class="icon" aria-hidden="true"><use href="#i-gh"/></svg>查看源代码</a>
       </div>
+      </div>
+    </div>
 
       <figure class="sorter" id="sorter" data-active="legacy">
         <figcaption><span>同一张专辑散在四个文件夹里，格式各不相同</span><span>归成一张专辑的四个版本</span></figcaption>
@@ -235,7 +227,6 @@ footer ul{display:flex;flex-wrap:wrap;gap:8px 24px}
           <div class="tracks" id="tracks" aria-live="polite"></div>
         </div>
       </figure>
-    </div>
   </section>
 
   <section class="section" id="features" aria-labelledby="features-title">
