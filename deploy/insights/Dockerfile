@@ -11,7 +11,9 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -trimpat
 FROM alpine:3.23@sha256:f3d55900449227ae9e237ede521e7b665d53a253b42065ba90b9db9275e198ad
 COPY --from=build /out/roomusic-insights /usr/local/bin/roomusic-insights
 COPY LICENSE /usr/share/doc/roomusic-insights/LICENSE
+COPY site/index.html site/logo.svg /site/
+COPY site/fonts/*.woff2 site/fonts/OFL.txt /site/fonts/
 RUN mkdir /data && chown 1000:1000 /data
 USER 1000:1000
 ENTRYPOINT ["/usr/local/bin/roomusic-insights"]
-CMD ["-data", "/data"]
+CMD ["-data", "/data", "-site", "/site"]

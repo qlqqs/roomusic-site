@@ -3,9 +3,11 @@ package collector
 import (
 	"bytes"
 	"encoding/json"
+	"io/fs"
 	"mime"
 	"net/http"
 	"net/netip"
+	"path"
 	"sync"
 	"time"
 
@@ -57,7 +59,9 @@ func (l *limiter) allow(addr netip.Addr, now time.Time) bool {
 	return true
 }
 
-func NewHandler(store *Store) http.Handler {
+// NewHandler 返回统计端的路由。site 是门户页面目录（index.html、logo.svg、fonts/*.woff2）；
+// 为 nil 时根路径跳转到 /stats。
+func NewHandler(store *Store, site fs.FS) http.Handler {
 	limit := limiter{clients: make(map[netip.Prefix]*bucket)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/v1/heartbeat", func(w http.ResponseWriter, r *http.Request) {
@@ -95,10 +99,29 @@ func NewHandler(store *Store) http.Handler {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(Public(store.Summary(time.Now())))
 	})
-	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
-		// 门户首页上线前，访问根路径时临时跳转到统计页。
-		http.Redirect(w, r, "/stats", http.StatusFound)
-	})
+	if site == nil {
+		mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+			http.Redirect(w, r, "/stats", http.StatusFound)
+		})
+	} else {
+		mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+			http.ServeFileFS(w, r, site, "index.html")
+		})
+		mux.HandleFunc("GET /logo.svg", func(w http.ResponseWriter, r *http.Request) {
+			http.ServeFileFS(w, r, site, "logo.svg")
+		})
+		// 只提供字体文件，不列目录，也不暴露 fonts/ 下的脚本与说明。
+		mux.HandleFunc("GET /fonts/{name}", func(w http.ResponseWriter, r *http.Request) {
+			name := r.PathValue("name")
+			if path.Ext(name) != ".woff2" {
+				http.NotFound(w, r)
+				return
+			}
+			w.Header().Set("Content-Type", "font/woff2")
+			w.Header().Set("Cache-Control", "public, max-age=86400")
+			http.ServeFileFS(w, r, site, "fonts/"+name)
+		})
+	}
 	mux.HandleFunc("GET /stats", func(w http.ResponseWriter, r *http.Request) {
 		// 先渲染到缓冲区，模板出错时返回 500，而不是半截页面。
 		var page bytes.Buffer

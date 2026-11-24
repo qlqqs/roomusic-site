@@ -11,7 +11,7 @@
 | `site/` | 预留：门户页面 | `https://roomusic.org/` 下的其他路径 |
 | `docs/` | 心跳格式与统计端合同 | |
 
-所有页面共用域名 `roomusic.org`，按路径区分。门户首页上线前，`/` 临时跳转到 `/stats`。
+所有页面共用域名 `roomusic.org`，按路径区分：`/` 是门户首页，`/stats` 是使用统计。门户页面由统计端程序一起提供（`-site site`），构建镜像时复制进去。
 
 统计端收集的字段与关闭方法见 ROOMusic 的[匿名统计说明](https://github.com/qlqqs/ROOMusic/blob/main/docs/insights.md)；心跳格式与统计端的处理规则见 [docs/heartbeat.md](docs/heartbeat.md)。
 
@@ -24,7 +24,7 @@ mise exec -- go vet ./...
 mise exec -- go test ./...
 ```
 
-本地运行统计端：`mise exec -- go run ./cmd/roomusic-insights -data ../temp/dev/insights`，默认监听 `127.0.0.1:18110`。
+本地运行统计端：`mise exec -- go run ./cmd/roomusic-insights -data ../temp/dev/insights -site ../site`，默认监听 `127.0.0.1:18110`。
 
 ## 部署
 

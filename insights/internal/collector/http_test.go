@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"github.com/qlqq/roomusic-site/insights/internal/heartbeat"
@@ -66,7 +67,7 @@ func getInsightsCollector(h http.Handler, path string) *httptest.ResponseRecorde
 
 func TestInsightsCollectorHeartbeatSamples(t *testing.T) {
 	store := newInsightsCollector(t)
-	h := NewHandler(store)
+	h := NewHandler(store, nil)
 	for _, file := range []string{"schema-1.json", "schema-2.json", "schema-3.json"} {
 		body, err := os.ReadFile(filepath.Join("..", "..", "testdata", "heartbeats", file))
 		if err != nil {
@@ -94,7 +95,7 @@ func TestInsightsCollectorHeartbeatSamples(t *testing.T) {
 
 func TestInsightsCollectorHeartbeatValidation(t *testing.T) {
 	store := newInsightsCollector(t)
-	handler := NewHandler(store)
+	handler := NewHandler(store, nil)
 	valid := encodeInsightsHeartbeat(t, insightsHeartbeat(collectorFixtureID))
 	current := insightsHeartbeat(collectorFixtureID)
 	current.Schema, current.Devices30d.Cast = 2, "0"
@@ -136,7 +137,7 @@ func TestInsightsCollectorRateLimitPrefixes(t *testing.T) {
 		{"invalid_real_ip", "192.0.2.10:12000", "not-an-ip", "192.0.2.10:12001", "fe80::1%eth0", "192.0.2.11:12001", "not-an-ip"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			h := NewHandler(newInsightsCollector(t))
+			h := NewHandler(newInsightsCollector(t), nil)
 			body := encodeInsightsHeartbeat(t, insightsHeartbeat(collectorFixtureID))
 			for i := range 30 {
 				if r := postInsightsHeartbeat(h, body, tc.peer, tc.forwarded, "application/json"); r.Code != http.StatusNoContent {
@@ -162,7 +163,7 @@ func TestInsightsCollectorSummaryAndPage(t *testing.T) {
 	if err := store.put(older, now.Add(-8*24*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
-	h := NewHandler(store)
+	h := NewHandler(store, nil)
 	newest := insightsHeartbeat(collectorFixtureID)
 	newest.Schema, newest.Devices30d.Cast = heartbeat.Version, "1"
 	newest.Devices30d.Airplay = "2-5"
@@ -248,7 +249,7 @@ func TestInsightsCollectorSummaryAndPage(t *testing.T) {
 }
 
 func TestInsightsCollectorStatsRoutes(t *testing.T) {
-	h := NewHandler(newInsightsCollector(t))
+	h := NewHandler(newInsightsCollector(t), nil)
 	root := getInsightsCollector(h, "/")
 	if root.Code != http.StatusFound {
 		t.Errorf("GET / 返回 %d，期望 302", root.Code)
@@ -265,7 +266,7 @@ func TestInsightsCollectorStatsRoutes(t *testing.T) {
 }
 
 func TestInsightsCollectorEmptyPage(t *testing.T) {
-	page := getInsightsCollector(NewHandler(newInsightsCollector(t)), "/stats")
+	page := getInsightsCollector(NewHandler(newInsightsCollector(t), nil), "/stats")
 	if page.Code != http.StatusOK {
 		t.Fatalf("HTML 汇总返回 %d，期望 200", page.Code)
 	}
@@ -283,7 +284,7 @@ func TestInsightsCollectorPageRenderError(t *testing.T) {
 	t.Cleanup(func() { summaryPage = original })
 	summaryPage = template.Must(template.New("broken").Parse(`<p>页面前缀</p>{{.MissingField}}`))
 
-	page := getInsightsCollector(NewHandler(newInsightsCollector(t)), "/stats")
+	page := getInsightsCollector(NewHandler(newInsightsCollector(t), nil), "/stats")
 	if page.Code != http.StatusInternalServerError {
 		t.Errorf("模板渲染失败时返回 %d，期望 500", page.Code)
 	}
@@ -315,5 +316,35 @@ func TestInsightsCollectorRateLimitRollingHour(t *testing.T) {
 	}
 	if !limit.allow(addr, start.Add(75*time.Minute)) {
 		t.Error("后一批请求满一小时后未归还令牌")
+	}
+}
+
+func TestInsightsCollectorServesSite(t *testing.T) {
+	site := fstest.MapFS{
+		"index.html":          {Data: []byte("<!doctype html><title>首页</title>")},
+		"logo.svg":            {Data: []byte("<svg xmlns=\"http://www.w3.org/2000/svg\"/>")},
+		"fonts/display.woff2": {Data: []byte("wOF2")},
+		"fonts/fetch.sh":      {Data: []byte("#!/bin/sh")},
+		"README.md":           {Data: []byte("说明")},
+	}
+	h := NewHandler(newInsightsCollector(t), site)
+
+	home := getInsightsCollector(h, "/")
+	if home.Code != http.StatusOK || !strings.HasPrefix(home.Header().Get("Content-Type"), "text/html") || !strings.Contains(home.Body.String(), "首页") {
+		t.Fatalf("GET / 返回 %d %q，期望门户首页", home.Code, home.Header().Get("Content-Type"))
+	}
+	if logo := getInsightsCollector(h, "/logo.svg"); logo.Code != http.StatusOK || logo.Header().Get("Content-Type") != "image/svg+xml" {
+		t.Errorf("GET /logo.svg 返回 %d %q", logo.Code, logo.Header().Get("Content-Type"))
+	}
+	if font := getInsightsCollector(h, "/fonts/display.woff2"); font.Code != http.StatusOK || font.Header().Get("Content-Type") != "font/woff2" {
+		t.Errorf("GET /fonts/display.woff2 返回 %d %q", font.Code, font.Header().Get("Content-Type"))
+	}
+	if stats := getInsightsCollector(h, "/stats"); stats.Code != http.StatusOK {
+		t.Errorf("提供门户页面时 GET /stats 返回 %d", stats.Code)
+	}
+	for _, p := range []string{"/fonts/", "/fonts/fetch.sh", "/fonts/missing.woff2", "/README.md", "/index.html", "/other"} {
+		if r := getInsightsCollector(h, p); r.Code != http.StatusNotFound && r.Code != http.StatusMovedPermanently {
+			t.Errorf("GET %s 返回 %d，期望不提供", p, r.Code)
+		}
 	}
 }

@@ -17,7 +17,7 @@ docker compose up -d --build
 
 ## 反向代理
 
-站点 `roomusic.org`，HTTPS 证书由反向代理申请。统计端占用 `/stats` 和 `/api/v1/`；门户首页上线前，整站转发到 `http://127.0.0.1:18110`（`/` 会跳到 `/stats`），以后再把 `/` 分给门户页面。转发时设置：
+站点 `roomusic.org`，HTTPS 证书由反向代理申请。整站转发到 `http://127.0.0.1:18110`：统计端程序同时提供门户首页（`/`）、使用统计（`/stats`）和接口（`/api/v1/`）。转发时设置：
 
 ```nginx
 proxy_set_header Host $host;

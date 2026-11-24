@@ -9,7 +9,7 @@ services:
     # 端口只发布在宿主机回环地址，只有本机的反向代理能连进来。
     ports:
       - "127.0.0.1:18110:18110"
-    command: ["-addr", "0.0.0.0:18110", "-data", "/data"]
+    command: ["-addr", "0.0.0.0:18110", "-data", "/data", "-site", "/site"]
     volumes:
       - type: bind
         source: ./data
