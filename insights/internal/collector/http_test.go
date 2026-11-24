@@ -99,7 +99,7 @@ func TestInsightsCollectorHeartbeatSamples(t *testing.T) {
 	if page.Code != http.StatusOK {
 		t.Fatalf("HTML 汇总返回 %d，期望 200", page.Code)
 	}
-	if !strings.Contains(page.Body.String(), "<h3>AirPlay</h3><span>100% 用过</span>") {
+	if !strings.Contains(page.Body.String(), `<h3>AirPlay</h3><p class="note">1 个实例上报</p>`) {
 		t.Error("HTML 汇总缺少 AirPlay 使用情况")
 	}
 }
@@ -220,8 +220,13 @@ func TestInsightsCollectorSummaryAndPage(t *testing.T) {
 	html := page.Body.String()
 	for _, fragment := range []string{
 		"<title>ROOMusic 匿名实例统计</title>",
-		`<p class="figure">2</p><p class="figure-label">最近 30 天有心跳的实例</p>`,
-		"<strong>1</strong><span>其中最近 7 天</span>",
+		`<p class="kicker">最近 30 天</p>`,
+		`<h1 class="figure">2</h1>`,
+		"<span>其中 1 个这一周还在发心跳</span>",
+		`aria-label="最近 7 天仍活跃的实例占 50%"`,
+		"<tr><td>自动整理</td><td>1</td><td>50%</td></tr>",
+		"<tr><td>1.2.3</td><td>1</td><td>50%</td></tr>",
+		"<tr><td>arm64</td><td>1</td><td>50%</td></tr>",
 		`docs/insights.md">收集了什么、怎么关闭</a>`,
 		`href="/api/v1/summary"`,
 	} {
@@ -229,16 +234,36 @@ func TestInsightsCollectorSummaryAndPage(t *testing.T) {
 			t.Errorf("HTML 汇总缺少 %q", fragment)
 		}
 	}
-	for _, label := range []string{"自动整理", "1.2.3", "arm64"} {
-		_, rest, found := strings.Cut(html, `<span class="k">`+label+"</span>")
-		row, _, closed := strings.Cut(rest, "</li>")
-		if !found || !closed || !strings.Contains(row, `<span class="n">1</span><span class="p">50%</span>`) {
-			t.Errorf("HTML 汇总的 %q 行应显示 1 个实例和 50%%", label)
-		}
+	_, feature, found := strings.Cut(html, `<span class="nm">自动整理`)
+	row, _, closed := strings.Cut(feature, "</li>")
+	if !found || !closed || !strings.Contains(row, `<span class="pc">50%</span>`) {
+		t.Error("功能排行榜缺少自动整理的 50% 占比")
+	}
+	if got := strings.Count(html, ` role="tablist"`); got != 1 {
+		t.Errorf("HTML 汇总的标签栏数量 = %d，期望 1", got)
+	}
+	if got := strings.Count(html, ` role="tabpanel"`); got != 5 {
+		t.Errorf("HTML 汇总的标签面板数量 = %d，期望 5", got)
 	}
 	for _, id := range []string{collectorFixtureID, older.InstanceID} {
 		if strings.Contains(strings.ToLower(html), id) {
 			t.Error("HTML 汇总暴露了实例 ID")
+		}
+	}
+}
+
+func TestInsightsCollectorEmptyPage(t *testing.T) {
+	page := getInsightsCollector(NewHandler(newInsightsCollector(t)), "/")
+	if page.Code != http.StatusOK {
+		t.Fatalf("HTML 汇总返回 %d，期望 200", page.Code)
+	}
+	html := page.Body.String()
+	if !strings.Contains(html, "还没有实例上报") {
+		t.Error("空汇总页缺少未上报提示")
+	}
+	for _, attribute := range []string{` role="tablist"`, ` id="features"`} {
+		if strings.Contains(html, attribute) {
+			t.Errorf("空汇总页含有 %q 属性", strings.TrimSpace(attribute))
 		}
 	}
 }
