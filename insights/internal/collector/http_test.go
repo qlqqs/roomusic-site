@@ -64,7 +64,7 @@ func getInsightsCollector(h http.Handler, path string) *httptest.ResponseRecorde
 
 func TestInsightsCollectorHeartbeatSamples(t *testing.T) {
 	h := NewHandler(newInsightsCollector(t))
-	for _, file := range []string{"schema-1.json", "schema-2.json"} {
+	for _, file := range []string{"schema-1.json", "schema-2.json", "schema-3.json"} {
 		body, err := os.ReadFile(filepath.Join("..", "..", "testdata", "heartbeats", file))
 		if err != nil {
 			t.Fatal(err)
@@ -83,12 +83,24 @@ func TestInsightsCollectorHeartbeatSamples(t *testing.T) {
 	if err := json.Unmarshal(reply.Body.Bytes(), &summary); err != nil {
 		t.Fatal(err)
 	}
-	if summary.Active30d != 2 {
-		t.Errorf("active_30d = %d，期望 2", summary.Active30d)
+	if summary.Active30d != 3 {
+		t.Errorf("active_30d = %d，期望 3", summary.Active30d)
 	}
-	wantCast := distribution{"0": 1}
+	wantCast := distribution{"0": 2}
 	if got := summary.Devices30d["cast"]; !reflect.DeepEqual(got, wantCast) {
 		t.Errorf("devices_30d.cast = %v，期望 %v", got, wantCast)
+	}
+	wantAirplay := distribution{"1": 1}
+	if got := summary.Devices30d["airplay"]; !reflect.DeepEqual(got, wantAirplay) {
+		t.Errorf("devices_30d.airplay = %v，期望 %v", got, wantAirplay)
+	}
+
+	page := getInsightsCollector(h, "/")
+	if page.Code != http.StatusOK {
+		t.Fatalf("HTML 汇总返回 %d，期望 200", page.Code)
+	}
+	if !strings.Contains(page.Body.String(), "AirPlay 输出端数") {
+		t.Error("HTML 汇总缺少 AirPlay 输出端数")
 	}
 }
 
@@ -165,6 +177,7 @@ func TestInsightsCollectorSummaryAndPage(t *testing.T) {
 	h := NewHandler(store)
 	newest := insightsHeartbeat(collectorFixtureID)
 	newest.Schema, newest.Devices30d.Cast = heartbeat.Version, "1"
+	newest.Devices30d.Airplay = "2-5"
 	previous := newest
 	previous.Version = "1.1.0"
 	newest.InstanceID = strings.ToUpper(newest.InstanceID)
@@ -191,7 +204,7 @@ func TestInsightsCollectorSummaryAndPage(t *testing.T) {
 		Versions: distribution{"1.2.3": 1, "2.0.0": 1}, Arch: distribution{"amd64": 1, "arm64": 1}, Container: distribution{"true": 1, "false": 1},
 		Library: map[string]distribution{"tracks": {"1k-10k": 2}, "releases": {"1-999": 2}},
 		Members: distribution{"2-5": 2}, Features: FeatureSummary{AutoCuration: 1, StewardModel: 1, MCPToken: 1, LANDevices: 1, DSP: 1, ScheduledScan: 1, Plugins: distribution{"1": 1, "0": 1}},
-		Devices30d: map[string]distribution{"browser": {"2-5": 2}, "upnp": {"0": 2}, "cast": {"1": 1}},
+		Devices30d: map[string]distribution{"browser": {"2-5": 2}, "upnp": {"0": 2}, "cast": {"1": 1}, "airplay": {"2-5": 1}},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("汇总结果 = %+v，期望 %+v", got, want)

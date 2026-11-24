@@ -36,10 +36,14 @@ func readObject(d *json.Decoder, v reflect.Value, version int) error {
 	if t, err := d.Token(); err != nil || t != json.Delim('{') {
 		return ErrInvalid
 	}
+	var since map[string]int
+	if v.Type() == reflect.TypeFor[Devices]() {
+		since = map[string]int{"cast": castSchema, "airplay": airplaySchema}
+	}
 	fields := make(map[string]reflect.Value, v.NumField())
 	for i := 0; i < v.NumField(); i++ {
 		name, _, _ := strings.Cut(v.Type().Field(i).Tag.Get("json"), ",")
-		if version == 1 && name == "cast" && v.Type() == reflect.TypeFor[Devices]() {
+		if firstVersion, ok := since[name]; ok && version < firstVersion {
 			continue
 		}
 		fields[name] = v.Field(i)

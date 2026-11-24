@@ -1,0 +1,28 @@
+{
+  "arch": "amd64",
+  "container": false,
+  "devices_30d": {
+    "airplay": "1",
+    "browser": "0",
+    "cast": "0",
+    "upnp": "0"
+  },
+  "features": {
+    "auto_curation": false,
+    "dsp": false,
+    "lan_devices": false,
+    "mcp_token": false,
+    "plugins": "0",
+    "scheduled_scan": true,
+    "steward_model": false
+  },
+  "instance_id": "00000000-0000-4000-8000-000000000003",
+  "library": {
+    "releases": "0",
+    "tracks": "0"
+  },
+  "members": "1",
+  "os": "linux",
+  "schema": 3,
+  "version": "dev"
+}

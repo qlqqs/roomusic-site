@@ -10,6 +10,15 @@ import (
 	"testing"
 )
 
+func readHeartbeatSample(t *testing.T, file string) []byte {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join("..", "..", "testdata", "heartbeats", file))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw
+}
+
 func TestDecodeHeartbeatSamples(t *testing.T) {
 	for _, tc := range []struct {
 		file   string
@@ -17,12 +26,10 @@ func TestDecodeHeartbeatSamples(t *testing.T) {
 	}{
 		{"schema-1.json", 1},
 		{"schema-2.json", 2},
+		{"schema-3.json", 3},
 	} {
 		t.Run(tc.file, func(t *testing.T) {
-			raw, err := os.ReadFile(filepath.Join("..", "..", "testdata", "heartbeats", tc.file))
-			if err != nil {
-				t.Fatal(err)
-			}
+			raw := readHeartbeatSample(t, tc.file)
 			payload, err := Decode(bytes.NewReader(raw))
 			if err != nil {
 				t.Fatal(err)
@@ -31,7 +38,7 @@ func TestDecodeHeartbeatSamples(t *testing.T) {
 				t.Fatalf("schema = %d，期望 %d", payload.Schema, tc.schema)
 			}
 
-			// 按结构体标签重新编码，核对所有层级的键和值。schema 1 的 cast 由 omitempty 省略。
+			// 按结构体标签重新编码，核对所有层级的键和值，包括旧版本中省略的设备字段。
 			encoded, err := json.Marshal(payload)
 			if err != nil {
 				t.Fatal(err)
@@ -45,6 +52,31 @@ func TestDecodeHeartbeatSamples(t *testing.T) {
 			}
 			if !reflect.DeepEqual(sample, roundTrip) {
 				t.Errorf("样本与 Payload 编码的字段或值不一致：样本 %s，编码 %s", raw, encoded)
+			}
+		})
+	}
+}
+
+func TestDecodeHeartbeatRejectsInvalidSchemaFields(t *testing.T) {
+	for _, tc := range []struct {
+		name, file, old, replacement string
+	}{
+		{"schema_1_with_airplay", "schema-1.json", `"upnp": "0"`, `"upnp": "0", "airplay": "1"`},
+		{"schema_2_with_airplay", "schema-2.json", `"upnp": "0"`, `"upnp": "0", "airplay": "1"`},
+		{"schema_1_with_cast", "schema-1.json", `"upnp": "0"`, `"upnp": "0", "cast": "0"`},
+		{"schema_3_missing_airplay", "schema-3.json", `"airplay": "1",`, ""},
+		{"schema_3_invalid_airplay", "schema-3.json", `"airplay": "1"`, `"airplay": "21+"`},
+		{"schema_3_null_airplay", "schema-3.json", `"airplay": "1"`, `"airplay": null`},
+		{"schema_4", "schema-3.json", `"schema": 3`, `"schema": 4`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sample := string(readHeartbeatSample(t, tc.file))
+			body := strings.Replace(sample, tc.old, tc.replacement, 1)
+			if body == sample {
+				t.Fatal("测试没有改变输入")
+			}
+			if _, err := Decode(strings.NewReader(body)); err != ErrInvalid {
+				t.Fatalf("解码错误 = %v，期望拒绝心跳", err)
 			}
 		})
 	}
@@ -68,7 +100,7 @@ func TestInsightsStrictDecode(t *testing.T) {
 		name, old, replacement string
 	}{
 		{"unknown_root", `"schema":1`, `"schema":1,"username":"synthetic"`},
-		{"unknown_nested", `"upnp":"0"`, `"upnp":"0","cast":"0"`},
+		{"unknown_nested", `"upnp":"0"`, `"upnp":"0","unknown":"0"`},
 		{"duplicate_key", `"tracks":"0"`, `"tracks":"0","tracks":"1-999"`},
 		{"wrong_key_case", `"os":`, `"OS":`},
 		{"missing", `"container":false,`, ""},

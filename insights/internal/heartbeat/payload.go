@@ -8,7 +8,7 @@ import (
 )
 
 const (
-	Version       = 2
+	Version       = 3
 	DevVersion    = "dev"
 	MaxBytes      = 4 << 10
 	Zero          = "0"
@@ -21,6 +21,11 @@ const (
 	FiftyKPlus    = "50k+"
 	SixTo20       = "6-20"
 	TwentyOnePlus = "21+"
+)
+
+const (
+	castSchema    = 2
+	airplaySchema = 3
 )
 
 type Payload struct {
@@ -55,6 +60,7 @@ type Devices struct {
 	Browser string `json:"browser"`
 	UPnP    string `json:"upnp"`
 	Cast    string `json:"cast,omitempty"`
+	Airplay string `json:"airplay,omitempty"`
 }
 
 var ErrInvalid = errors.New("心跳格式无效")
@@ -62,16 +68,14 @@ var ErrInvalid = errors.New("心跳格式无效")
 func (p Payload) Validate() error {
 	library := []string{Zero, OneTo999, OneTo10k, TenTo50k, FiftyKPlus}
 	small := []string{Zero, One, TwoToFive, SixPlus}
-	switch p.Schema {
-	case 1:
-		if p.Devices30d.Cast != "" {
-			return ErrInvalid
-		}
-	case 2:
-		if !slices.Contains(small, p.Devices30d.Cast) {
-			return ErrInvalid
-		}
-	default:
+	if p.Schema < 1 || p.Schema > Version {
+		return ErrInvalid
+	}
+	cast, airplay := p.Devices30d.Cast, p.Devices30d.Airplay
+	if (p.Schema < castSchema && cast != "") ||
+		(p.Schema >= castSchema && !slices.Contains(small, cast)) ||
+		(p.Schema < airplaySchema && airplay != "") ||
+		(p.Schema >= airplaySchema && !slices.Contains(small, airplay)) {
 		return ErrInvalid
 	}
 	if !validUUID(p.InstanceID) ||
