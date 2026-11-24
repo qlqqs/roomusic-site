@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"flag"
 	"io"
 	"io/fs"
@@ -11,9 +12,13 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/qlqq/roomusic-site/insights/internal/collector"
+	"github.com/qlqq/roomusic-site/insights/internal/heartbeat"
 )
 
 func TestInsightsCollectorProcessPrivacy(t *testing.T) {
@@ -158,5 +163,87 @@ func TestInsightsCollectorProcessPrivacy(t *testing.T) {
 	})
 	if err != nil || files != 1 {
 		t.Fatalf("统计目录有 %d 个文件，遍历错误 %v", files, err)
+	}
+}
+
+func TestInsightsCollectorProcessSummary(t *testing.T) {
+	const dataEnv = "ROOMUSIC_INSIGHTS_TEST_SUMMARY_DATA"
+	const addressEnv = "ROOMUSIC_INSIGHTS_TEST_SUMMARY_ADDR"
+	if dir := os.Getenv(dataEnv); dir != "" {
+		os.Args = []string{os.Args[0], "-summary", "-data", dir, "-addr", os.Getenv(addressEnv)}
+		flag.CommandLine = flag.NewFlagSet(os.Args[0], flag.ExitOnError)
+		main()
+		// 只保留命令自身写到标准输出的 JSON。
+		os.Exit(0)
+	}
+
+	payload, err := os.ReadFile(filepath.Join("..", "..", "testdata", "heartbeats", "schema-3.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sample, err := heartbeat.Decode(bytes.NewReader(payload))
+	if err != nil {
+		t.Fatal(err)
+	}
+	type instance struct {
+		FirstSeen time.Time       `json:"first_seen"`
+		LastSeen  time.Time       `json:"last_seen"`
+		Payload   json.RawMessage `json:"payload"`
+	}
+	now := time.Now().UTC()
+	data, err := json.Marshal(map[string]instance{
+		sample.InstanceID: {FirstSeen: now.Add(-24 * time.Hour), LastSeen: now, Payload: payload},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "instances.json"), data, 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	// 占住传入的监听地址，确保误入服务启动流程时会失败。
+	listener, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestInsightsCollectorProcessSummary$")
+	cmd.Env = append(os.Environ(), dataEnv+"="+dir, addressEnv+"="+listener.Addr().String())
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	output, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("-summary 退出失败：%v，标准错误 %s", err, &stderr)
+	}
+	if !bytes.Contains(output, []byte("\n  \"features\": {\n    \"")) {
+		t.Errorf("-summary 未输出缩进 JSON：%s", output)
+	}
+	var got collector.Summary
+	if err := json.Unmarshal(output, &got); err != nil {
+		t.Fatalf("-summary 输出不是完整汇总 JSON：%v\n%s", err, output)
+	}
+	if got.GeneratedAt.Before(now) || got.GeneratedAt.After(time.Now()) {
+		t.Errorf("汇总时间不在测试区间：%v", got.GeneratedAt)
+	}
+	got.GeneratedAt = time.Time{}
+	var want collector.Summary
+	if err := json.Unmarshal([]byte(`{
+		"active_7d": 1,
+		"active_30d": 1,
+		"versions": {"dev": 1},
+		"arch": {"amd64": 1},
+		"container": {"true": 0, "false": 1},
+		"library": {"tracks": {"0": 1}, "releases": {"0": 1}},
+		"members": {"1": 1},
+		"features": {"scheduled_scan": 1, "plugins": {"0": 1}},
+		"devices_30d": {"browser": {"0": 1}, "upnp": {"0": 1}, "cast": {"0": 1}, "airplay": {"1": 1}}
+	}`), &want); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("-summary 汇总 = %+v，期望 %+v", got, want)
 	}
 }

@@ -1,14 +1,13 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ROOMusic 匿名实例统计</title>
-<meta name="description" content="ROOMusic 各实例匿名自报的活跃数与功能使用情况，每天汇总。">
+<title>ROOMusic 使用统计</title>
+<meta name="description" content="有多少 ROOMusic 实例在运转，各用的哪个版本；数字来自各实例每天的匿名心跳。">
 <style>
 :root{
   color-scheme:light;
   --night:#151412;--cream:#f1ede6;--cream-2:#b7b0a5;
   --paper:#f3f2f2;--ink:#201f1d;--ink-2:#605d5d;--ink-3:#7d7979;--rule:color-mix(in srgb,#201f1d 12%,transparent);
   --gold:#c9954a;--gold-deep:#a06f24;--gold-text:#7d5411;--track:color-mix(in srgb,#b68235 18%,#f3f2f2);
-  --s1:#d3a05a;--s2:#b8863c;--s3:#976823;--s4:#754f13;--s5:#52370a;
   --font:system-ui,-apple-system,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC","Noto Sans SC",sans-serif;
 }
 @media (prefers-color-scheme:dark){:root{
@@ -16,14 +15,12 @@
   --night:#121110;
   --paper:#1d1c1a;--ink:#ece9e4;--ink-2:#b9b4ac;--ink-3:#8f8a83;--rule:color-mix(in srgb,#ece9e4 12%,transparent);
   --gold-deep:#bd893c;--gold-text:#e1ad66;--track:color-mix(in srgb,#bd893c 22%,#1d1c1a);
-  --s1:#6e4c1a;--s2:#8f6425;--s3:#b5823a;--s4:#d4a35e;--s5:#ecc993;
 }}
 *{box-sizing:border-box}
-[hidden]{display:none!important}
 html{background:var(--paper)}
 body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.6 var(--font);-webkit-text-size-adjust:100%}
-h1,h2,h3,p,ol,ul{margin:0;padding:0}
-ol,ul{list-style:none}
+h1,h2,p,ul{margin:0;padding:0}
+ul{list-style:none}
 a{color:var(--gold-text);text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 40%,transparent);text-underline-offset:4px}
 a:hover{text-decoration-color:currentColor}
 :focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:3px}
@@ -37,7 +34,7 @@ a:hover{text-decoration-color:currentColor}
 .top .brand{font-weight:600;font-size:16px;letter-spacing:.02em;color:var(--cream)}
 .top ul{display:flex;gap:28px}
 .top a[aria-current]{color:var(--cream);box-shadow:inset 0 -1px var(--gold)}
-.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,19rem);align-items:center;gap:48px;padding:12px 0 44px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,19rem);align-items:center;gap:48px;padding:12px 0 64px}
 .kicker{font-size:14px;font-weight:500;color:var(--gold)}
 .figure{margin:16px 0 0 -.06em;font-size:clamp(104px,13vw,172px);font-weight:200;line-height:.8;letter-spacing:-.05em}
 .lead{margin-top:26px;font-size:20px;line-height:1.5;max-width:15em}
@@ -50,70 +47,17 @@ a:hover{text-decoration-color:currentColor}
 .disc text{font-family:var(--font);fill:var(--cream)}
 .disc .small{fill:var(--cream-2);font-size:12px}
 
-/* 标签：贴在深色区底边，选中的一枚与下方内容连成一片 */
-.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
-.tabs::-webkit-scrollbar{display:none}
-.tabs button{flex:none;appearance:none;border:0;background:none;color:var(--cream-2);font:500 15px/1 var(--font);padding:16px 22px 18px;border-radius:10px 10px 0 0;cursor:pointer}
-.tabs button:hover{color:var(--cream)}
-.tabs button[aria-selected="true"]{background:var(--paper);color:var(--ink)}
-.tabs button:focus-visible{outline-offset:-4px}
-
-/* 内容区 */
-.panel{padding:56px 0 72px}
-.panel h2{font-size:26px;font-weight:600;line-height:1.3;letter-spacing:-.01em}
-.sub{margin-top:8px;color:var(--ink-2);max-width:34em}
-
-/* 功能排行榜 */
-.chart{margin-top:36px;border-top:1px solid var(--rule)}
-.chart li{display:grid;grid-template-columns:3rem minmax(0,1fr) 6.5rem;align-items:center;gap:24px;padding:18px 0;border-bottom:1px solid var(--rule)}
-.rk{font-size:14px;font-weight:600;color:var(--gold-text);font-variant-numeric:tabular-nums}
-.nm{font-size:19px;font-weight:500}
-.track{display:block;position:relative;height:3px;margin-top:12px;border-radius:2px;background:var(--track)}
-.track::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);border-radius:2px;background:var(--gold-deep)}
-.pc{font-size:40px;font-weight:250;line-height:1;letter-spacing:-.02em;text-align:right}
-
-/* 播放到：四个大数字 */
-.outs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:40px;border-top:1px solid var(--rule)}
-.outs li{padding:28px 24px 4px 0}
-.outs li+li{padding-left:24px;border-left:1px solid var(--rule)}
-.big{font-size:64px;font-weight:200;line-height:1;letter-spacing:-.04em}
-.outs .track{margin-top:20px}
-.outs h3{margin-top:16px;font-size:16px;font-weight:600}
-.note{margin-top:2px;font-size:13px;color:var(--ink-3)}
-
-/* 规模：频谱柱 */
-.eqs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px 72px;margin-top:40px}
-.eq h3{font-size:15px;font-weight:600}
-.eq .basis{font-size:12.5px;color:var(--ink-3)}
-.cols,.lbls{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:10px}
-.cols{height:168px;align-items:end;margin-top:16px;border-bottom:1px solid var(--rule)}
-.eq.short .cols{height:112px}
-.col{display:flex;flex-direction:column;justify-content:flex-end;height:100%}
-.col span{margin-bottom:6px;font-size:13px;color:var(--ink-2);text-align:center;font-variant-numeric:tabular-nums}
-.col i{display:block;height:var(--h);min-height:2px;border-radius:4px 4px 0 0;background:var(--c)}
-.col.zero i{min-height:0}
-.lbls{margin-top:10px;font-size:12.5px;color:var(--ink-2);text-align:center}
-.s1{--c:var(--s1)}.s2{--c:var(--s2)}.s3{--c:var(--s3)}.s4{--c:var(--s4)}.s5{--c:var(--s5)}
-.none{margin-top:16px;font-size:13px;color:var(--ink-3)}
-
-/* 运行环境 */
-.env{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:56px;margin-top:40px}
-.env h3{padding-bottom:12px;border-bottom:1px solid var(--rule);font-size:14px;font-weight:500;color:var(--ink-2)}
-.vers li{display:flex;justify-content:space-between;align-items:baseline;padding:11px 0;border-bottom:1px solid var(--rule);font-size:17px}
-.vers span{color:var(--ink-2);font-variant-numeric:tabular-nums}
-.vers li:first-child b{color:var(--gold-text)}
+/* 版本分布 */
+.versions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:48px;padding:56px 0 64px}
+.versions h2{font-size:22px;font-weight:600;line-height:1.3}
+.versions .sub{margin-top:8px;color:var(--ink-2);max-width:20em}
+.vers{border-top:1px solid var(--rule)}
+.vers li{display:grid;grid-template-columns:7rem minmax(0,1fr) 3.5rem;align-items:center;gap:20px;padding:14px 0;border-bottom:1px solid var(--rule);font-size:16px}
 .vers b{font-weight:500}
-.ratio .big{margin-top:20px;font-size:76px}
-.ratio p:last-child{margin-top:12px;color:var(--ink-2)}
-
-/* 全部数字 */
-.tables{display:grid;grid-template-columns:repeat(auto-fill,minmax(14.5rem,1fr));align-items:start;gap:32px 44px;margin-top:36px}
-table{width:100%;border-collapse:collapse;font-size:13px}
-caption{text-align:left;font-weight:600;padding-bottom:6px}
-th,td{padding:5px 0;border-bottom:1px solid var(--rule);text-align:right;font-variant-numeric:tabular-nums}
-th{font-weight:500;font-size:12px;color:var(--ink-3)}
-th:first-child,td:first-child{text-align:left}
-td:first-child{color:var(--ink-2)}
+.vers li:first-child b{color:var(--gold-text)}
+.vers span:last-child{text-align:right;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.track{display:block;position:relative;height:3px;border-radius:2px;background:var(--track)}
+.track::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);border-radius:2px;background:var(--gold-deep)}
 
 footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 32px;padding:24px 0 48px;border-top:1px solid var(--rule);font-size:13px;color:var(--ink-3)}
 footer time{white-space:nowrap}
@@ -121,29 +65,20 @@ footer ul{display:flex;flex-wrap:wrap;gap:8px 24px}
 
 @media (max-width:820px){
   .wrap{padding:0 20px}
-  .hero{grid-template-columns:1fr;padding:8px 0 32px}
+  .hero{grid-template-columns:1fr;padding:8px 0 40px}
   /* 窄屏不放唱片：本周仍活跃的数字已在下面那句话里 */
   .disc{display:none}
   .lead{font-size:18px}
-  .tabs button{padding:14px 14px 16px;font-size:14px}
-  .panel{padding:40px 0 56px}
-  .panel h2{font-size:22px}
-  .chart li{grid-template-columns:2rem minmax(0,1fr) 4.25rem;gap:12px}
-  .nm{font-size:16px}.pc{font-size:28px}
-  .outs{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .outs li:nth-child(3){padding-left:0;border-left:0}
-  .outs li:nth-child(n+3){border-top:1px solid var(--rule);margin-top:24px}
-  .big{font-size:48px}
-  .eqs,.env{grid-template-columns:1fr}
-  .ratio .big{font-size:56px}
+  .versions{grid-template-columns:1fr;gap:24px;padding:40px 0 48px}
+  .vers li{grid-template-columns:5.5rem minmax(0,1fr) 3rem;gap:14px}
 }
-@media (forced-colors:active){.track::before,.col i{background:CanvasText}.disc .arc{stroke:CanvasText}.tabs button[aria-selected="true"]{outline:2px solid CanvasText}}
+@media (forced-colors:active){.track::before{background:CanvasText}.disc .arc{stroke:CanvasText}}
 </style></head>
 <body>
 <div class="night"><div class="wrap">
   <header class="top">
     <a class="brand" href="/">ROOMusic</a>
-    <nav aria-label="站点"><ul><li><a href="/" aria-current="page">统计</a></li><li><a href="https://github.com/qlqqs/ROOMusic">源代码</a></li></ul></nav>
+    <nav aria-label="站点"><ul><li><a href="/" aria-current="page">使用统计</a></li><li><a href="https://github.com/qlqqs/ROOMusic">源代码</a></li></ul></nav>
   </header>
   <div class="hero">
     <div>
@@ -161,91 +96,16 @@ footer ul{display:flex;flex-wrap:wrap;gap:8px 24px}
       <text class="small" x="220" y="240" text-anchor="middle">本周仍活跃</text>
     </svg>
   </div>
-  {{if .Active30d}}<div class="tabs" role="tablist" aria-label="统计内容" hidden>
-    <button role="tab" id="t-features" aria-controls="features" aria-selected="true">功能</button>
-    <button role="tab" id="t-outputs" aria-controls="outputs" aria-selected="false" tabindex="-1">播放到</button>
-    <button role="tab" id="t-scale" aria-controls="scale" aria-selected="false" tabindex="-1">规模</button>
-    <button role="tab" id="t-env" aria-controls="env" aria-selected="false" tabindex="-1">运行环境</button>
-    <button role="tab" id="t-numbers" aria-controls="numbers" aria-selected="false" tabindex="-1">全部数字</button>
-  </div>{{end}}
 </div></div>
 
 <main class="wrap">
-{{if .Active30d}}
-<section class="panel" id="features" role="tabpanel" aria-labelledby="t-features">
-  <h2>大家都开着什么</h2>
-  <p class="sub">开着这项功能的实例占 30 天活跃实例的比例，从高到低。</p>
-  <ol class="chart">{{range .Features}}<li><span class="rk">{{.Rank}}</span><span class="nm">{{.Label}}<span class="track" style="{{.Bar}}" aria-hidden="true"></span></span><span class="pc">{{.Share}}</span></li>{{end}}</ol>
-</section>
-<section class="panel" id="outputs" role="tabpanel" aria-labelledby="t-outputs">
-  <h2>声音从哪里出来</h2>
-  <p class="sub">30 天内用过这类输出端的实例占比。较新的输出端只有新版本的实例会上报，按上报的实例计算。</p>
-  <ul class="outs">{{range .Outputs}}<li><p class="big">{{.Share}}</p><span class="track" style="{{.Bar}}" aria-hidden="true"></span><h3>{{.Label}}</h3><p class="note">{{.Note}}</p></li>{{end}}</ul>
-</section>
-<section class="panel" id="scale" role="tabpanel" aria-labelledby="t-scale">
-  <h2>曲库有多大</h2>
-  <p class="sub">每根柱子是一个档位里的实例占比；只按档位计数，没有精确数字。</p>
-  <div class="eqs">{{range $i, $s := .Scale}}<div class="eq{{if ge $i 2}} short{{end}}" style="--n:{{len $s.Parts}}">
-    <h3>{{$s.Title}}</h3>{{with $s.Basis}}<p class="basis">{{.}}</p>{{end}}
-    {{if $s.Total}}<div class="cols" role="img" aria-label="{{$s.Summary}}">{{range $s.Parts}}<div class="col s{{.Step}}{{if eq .Count 0}} zero{{end}}" style="{{.Height}}" aria-hidden="true"><span>{{.Share}}</span><i></i></div>{{end}}</div>
-    <div class="lbls" aria-hidden="true">{{range $s.Parts}}<span>{{.Label}}</span>{{end}}</div>
-    {{else}}<p class="none">暂无上报</p>{{end}}
-  </div>{{end}}</div>
-</section>
-<section class="panel" id="env" role="tabpanel" aria-labelledby="t-env">
-  <h2>它们跑在哪里</h2>
-  <p class="sub">版本只单列实例最多的几个，从新到旧排列。</p>
-  <div class="env">
-    <div><h3>{{.Versions.Title}}</h3>{{if .Versions.Total}}<ul class="vers">{{range .Versions.Parts}}<li><b>{{.Label}}</b><span>{{.Share}}</span></li>{{end}}</ul>{{else}}<p class="none">暂无上报</p>{{end}}</div>
-    {{template "ratio" .Arch}}{{template "ratio" .Container}}
-  </div>
-</section>
-<section class="panel" id="numbers" role="tabpanel" aria-labelledby="t-numbers">
-  <h2>全部数字</h2>
-  <p class="sub">上面每一项的实例数和占比。汇总也可以<a href="/api/v1/summary">以 JSON 读取</a>。</p>
-  <div class="tables">
-    <table><caption>功能</caption><thead><tr><th scope="col">功能</th><th scope="col">实例</th><th scope="col">占比</th></tr></thead><tbody>
-    {{range .Features}}<tr><td>{{.Label}}</td><td>{{.Count}}</td><td>{{.Share}}</td></tr>{{end}}</tbody></table>
-    {{range .Tables}}<table><caption>{{.Title}}</caption><thead><tr><th scope="col">档位</th><th scope="col">实例</th><th scope="col">占比</th></tr></thead><tbody>
-    {{range .Parts}}<tr><td>{{.Label}}</td><td>{{.Count}}</td><td>{{.Share}}</td></tr>{{else}}<tr><td colspan="3">暂无上报</td></tr>{{end}}</tbody></table>{{end}}
-  </div>
-</section>
-{{end}}
+{{if .Versions}}<section class="versions" aria-labelledby="s-versions">
+  <div><h2 id="s-versions">各版本的实例</h2><p class="sub">最近 30 天有心跳的实例用的版本，从新到旧。</p></div>
+  <ul class="vers">{{range .Versions}}<li><b>{{.Label}}</b><span class="track" style="{{.Bar}}" aria-hidden="true"></span><span>{{.Share}}</span></li>{{end}}</ul>
+</section>{{end}}
 <footer>
-  <p>数字来自各实例自报，同一实例在每个时间段只计一次。统计于 <time datetime="{{.GeneratedAt.Format "2006-01-02T15:04:05Z"}}">{{.GeneratedAt.Format "2006-01-02 15:04 UTC"}}</time>。</p>
-  <ul><li><a href="https://github.com/qlqqs/ROOMusic/blob/main/docs/insights.md">收集了什么、怎么关闭</a></li><li><a href="https://github.com/qlqqs/roomusic-site">统计端源代码</a></li></ul>
+  <p>数字来自各实例每天的匿名心跳，同一实例在每个时间段只计一次。统计于 <time datetime="{{.GeneratedISO}}">{{.GeneratedAt}}</time>。</p>
+  <ul><li><a href="https://github.com/qlqqs/ROOMusic/blob/main/docs/insights.md">收集了什么、怎么关闭</a></li><li><a href="/api/v1/summary">JSON</a></li><li><a href="https://github.com/qlqqs/roomusic-site">统计端源代码</a></li></ul>
 </footer>
 </main>
-<script>
-// 有脚本时把分区变成标签；没有脚本时所有分区依次显示。
-(() => {
-  const list = document.querySelector('[role="tablist"]');
-  if (!list) return;
-  const tabs = [...list.querySelectorAll('[role="tab"]')];
-  const select = (tab, focus) => {
-    for (const t of tabs) {
-      const on = t === tab;
-      t.setAttribute("aria-selected", on);
-      t.tabIndex = on ? 0 : -1;
-      document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
-    }
-    if (focus) tab.focus();
-  };
-  const remember = (tab) => history.replaceState(null, "", "#" + tab.getAttribute("aria-controls"));
-  list.hidden = false;
-  tabs.forEach((tab, i) => {
-    tab.addEventListener("click", () => { select(tab); remember(tab); });
-    tab.addEventListener("keydown", (e) => {
-      const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
-      if (next === undefined) return;
-      e.preventDefault();
-      const target = tabs[(next + tabs.length) % tabs.length];
-      select(target, true);
-      remember(target);
-    });
-  });
-  select(tabs.find((t) => "#" + t.getAttribute("aria-controls") === location.hash) || tabs[0]);
-})();
-</script>
 </body></html>
-{{define "ratio"}}<div class="ratio"><h3>{{.Title}}</h3><p class="big">{{.Share}}</p><p>{{.Caption}}</p></div>{{end}}

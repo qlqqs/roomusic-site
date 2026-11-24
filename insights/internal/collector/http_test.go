@@ -2,12 +2,14 @@ package collector
 
 import (
 	"encoding/json"
+	"html/template"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -63,7 +65,8 @@ func getInsightsCollector(h http.Handler, path string) *httptest.ResponseRecorde
 }
 
 func TestInsightsCollectorHeartbeatSamples(t *testing.T) {
-	h := NewHandler(newInsightsCollector(t))
+	store := newInsightsCollector(t)
+	h := NewHandler(store)
 	for _, file := range []string{"schema-1.json", "schema-2.json", "schema-3.json"} {
 		body, err := os.ReadFile(filepath.Join("..", "..", "testdata", "heartbeats", file))
 		if err != nil {
@@ -75,14 +78,7 @@ func TestInsightsCollectorHeartbeatSamples(t *testing.T) {
 		}
 	}
 
-	reply := getInsightsCollector(h, "/api/v1/summary")
-	if reply.Code != http.StatusOK {
-		t.Fatalf("汇总返回 %d，期望 200", reply.Code)
-	}
-	var summary Summary
-	if err := json.Unmarshal(reply.Body.Bytes(), &summary); err != nil {
-		t.Fatal(err)
-	}
+	summary := store.Summary(time.Now())
 	if summary.Active30d != 3 {
 		t.Errorf("active_30d = %d，期望 3", summary.Active30d)
 	}
@@ -93,14 +89,6 @@ func TestInsightsCollectorHeartbeatSamples(t *testing.T) {
 	wantAirplay := distribution{"1": 1}
 	if got := summary.Devices30d["airplay"]; !reflect.DeepEqual(got, wantAirplay) {
 		t.Errorf("devices_30d.airplay = %v，期望 %v", got, wantAirplay)
-	}
-
-	page := getInsightsCollector(h, "/")
-	if page.Code != http.StatusOK {
-		t.Fatalf("HTML 汇总返回 %d，期望 200", page.Code)
-	}
-	if !strings.Contains(page.Body.String(), `<h3>AirPlay</h3><p class="note">1 个实例上报</p>`) {
-		t.Error("HTML 汇总缺少 AirPlay 使用情况")
 	}
 }
 
@@ -191,26 +179,35 @@ func TestInsightsCollectorSummaryAndPage(t *testing.T) {
 	if r.Code != http.StatusOK || r.Header().Get("Content-Type") != "application/json" {
 		t.Fatalf("JSON 汇总响应 %d %v", r.Code, r.Header())
 	}
-	var got Summary
-	if err := json.Unmarshal(r.Body.Bytes(), &got); err != nil {
-		t.Fatal(err)
-	}
+	got := decodePublicSummary(t, r.Body.Bytes())
 	if got.GeneratedAt.Before(now) || got.GeneratedAt.After(time.Now()) {
 		t.Errorf("汇总时间不在测试区间：%v", got.GeneratedAt)
 	}
-	got.GeneratedAt = time.Time{}
-	want := Summary{
-		Active7d: 1, Active30d: 2,
-		Versions: distribution{"1.2.3": 1, "2.0.0": 1}, Arch: distribution{"amd64": 1, "arm64": 1}, Container: distribution{"true": 1, "false": 1},
-		Library: map[string]distribution{"tracks": {"1k-10k": 2}, "releases": {"1-999": 2}},
-		Members: distribution{"2-5": 2}, Features: FeatureSummary{AutoCuration: 1, StewardModel: 1, MCPToken: 1, LANDevices: 1, DSP: 1, ScheduledScan: 1, Plugins: distribution{"1": 1, "0": 1}},
-		Devices30d: map[string]distribution{"browser": {"2-5": 2}, "upnp": {"0": 2}, "cast": {"1": 1}, "airplay": {"2-5": 1}},
+	if got.Active7d != 1 || got.Active30d != 2 {
+		t.Errorf("公开活跃实例数 = (%d, %d)，期望 (1, 2)", got.Active7d, got.Active30d)
 	}
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("汇总结果 = %+v，期望 %+v", got, want)
+	wantVersions := []VersionCount{{Version: "2.0.0", Count: 1}, {Version: "1.2.3", Count: 1}}
+	if !slices.Equal(got.Versions, wantVersions) {
+		t.Errorf("公开版本分布 = %v，期望 %v", got.Versions, wantVersions)
 	}
-	if strings.Contains(strings.ToLower(r.Body.String()), collectorFixtureID) {
-		t.Error("公开汇总暴露了实例 ID")
+
+	// 核对同一实例换版本后的完整汇总。
+	fullNow := time.Now()
+	full := store.Summary(fullNow)
+	wantFull := Summary{
+		GeneratedAt: fullNow.UTC(),
+		Active7d:    1,
+		Active30d:   2,
+		Versions:    distribution{"1.2.3": 1, "2.0.0": 1},
+		Arch:        distribution{"amd64": 1, "arm64": 1},
+		Container:   distribution{"true": 1, "false": 1},
+		Library:     map[string]distribution{"tracks": {"1k-10k": 2}, "releases": {"1-999": 2}},
+		Members:     distribution{"2-5": 2},
+		Features:    FeatureSummary{AutoCuration: 1, StewardModel: 1, MCPToken: 1, LANDevices: 1, DSP: 1, ScheduledScan: 1, Plugins: distribution{"1": 1, "0": 1}},
+		Devices30d:  map[string]distribution{"browser": {"2-5": 2}, "upnp": {"0": 2}, "cast": {"1": 1}, "airplay": {"2-5": 1}},
+	}
+	if !reflect.DeepEqual(full, wantFull) {
+		t.Errorf("完整汇总 = %+v，期望 %+v", full, wantFull)
 	}
 
 	page := getInsightsCollector(h, "/")
@@ -219,14 +216,13 @@ func TestInsightsCollectorSummaryAndPage(t *testing.T) {
 	}
 	html := page.Body.String()
 	for _, fragment := range []string{
-		"<title>ROOMusic 匿名实例统计</title>",
+		"<title>ROOMusic 使用统计</title>",
 		`<p class="kicker">最近 30 天</p>`,
 		`<h1 class="figure">2</h1>`,
 		"<span>其中 1 个这一周还在发心跳</span>",
 		`aria-label="最近 7 天仍活跃的实例占 50%"`,
-		"<tr><td>自动整理</td><td>1</td><td>50%</td></tr>",
-		"<tr><td>1.2.3</td><td>1</td><td>50%</td></tr>",
-		"<tr><td>arm64</td><td>1</td><td>50%</td></tr>",
+		`<li><b>2.0.0</b><span class="track" style="--w:50.00%" aria-hidden="true"></span><span>50%</span></li>`,
+		`<li><b>1.2.3</b><span class="track" style="--w:50.00%" aria-hidden="true"></span><span>50%</span></li>`,
 		`docs/insights.md">收集了什么、怎么关闭</a>`,
 		`href="/api/v1/summary"`,
 	} {
@@ -234,19 +230,18 @@ func TestInsightsCollectorSummaryAndPage(t *testing.T) {
 			t.Errorf("HTML 汇总缺少 %q", fragment)
 		}
 	}
-	_, feature, found := strings.Cut(html, `<span class="nm">自动整理`)
-	row, _, closed := strings.Cut(feature, "</li>")
-	if !found || !closed || !strings.Contains(row, `<span class="pc">50%</span>`) {
-		t.Error("功能排行榜缺少自动整理的 50% 占比")
+	lowerHTML := strings.ToLower(html)
+	for _, fragment := range []string{"<script", `role="tablist"`, `role="tab"`, `role="tabpanel"`} {
+		if strings.Contains(lowerHTML, fragment) {
+			t.Errorf("HTML 汇总含有 %q", fragment)
+		}
 	}
-	if got := strings.Count(html, ` role="tablist"`); got != 1 {
-		t.Errorf("HTML 汇总的标签栏数量 = %d，期望 1", got)
-	}
-	if got := strings.Count(html, ` role="tabpanel"`); got != 5 {
-		t.Errorf("HTML 汇总的标签面板数量 = %d，期望 5", got)
-	}
+	lowerJSON := strings.ToLower(r.Body.String())
 	for _, id := range []string{collectorFixtureID, older.InstanceID} {
-		if strings.Contains(strings.ToLower(html), id) {
+		if strings.Contains(lowerJSON, id) {
+			t.Error("公开 JSON 汇总暴露了实例 ID")
+		}
+		if strings.Contains(lowerHTML, id) {
 			t.Error("HTML 汇总暴露了实例 ID")
 		}
 	}
@@ -261,10 +256,22 @@ func TestInsightsCollectorEmptyPage(t *testing.T) {
 	if !strings.Contains(html, "还没有实例上报") {
 		t.Error("空汇总页缺少未上报提示")
 	}
-	for _, attribute := range []string{` role="tablist"`, ` id="features"`} {
-		if strings.Contains(html, attribute) {
-			t.Errorf("空汇总页含有 %q 属性", strings.TrimSpace(attribute))
-		}
+	if strings.Contains(html, `<ul class="vers">`) {
+		t.Error("空汇总页渲染了版本列表")
+	}
+}
+
+func TestInsightsCollectorPageRenderError(t *testing.T) {
+	original := summaryPage
+	t.Cleanup(func() { summaryPage = original })
+	summaryPage = template.Must(template.New("broken").Parse(`<p>页面前缀</p>{{.MissingField}}`))
+
+	page := getInsightsCollector(NewHandler(newInsightsCollector(t)), "/")
+	if page.Code != http.StatusInternalServerError {
+		t.Errorf("模板渲染失败时返回 %d，期望 500", page.Code)
+	}
+	if strings.Contains(page.Body.String(), "页面前缀") {
+		t.Error("模板渲染失败时返回了部分页面")
 	}
 }
 

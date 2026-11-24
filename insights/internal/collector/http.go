@@ -1,6 +1,7 @@
 package collector
 
 import (
+	"bytes"
 	"encoding/json"
 	"mime"
 	"net/http"
@@ -95,11 +96,17 @@ func NewHandler(store *Store, trustedProxies ...netip.Addr) http.Handler {
 	})
 	mux.HandleFunc("GET /api/v1/summary", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(store.Summary(time.Now()))
+		_ = json.NewEncoder(w).Encode(Public(store.Summary(time.Now())))
 	})
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		// 先渲染到缓冲区，模板出错时返回 500，而不是半截页面。
+		var page bytes.Buffer
+		if err := summaryPage.Execute(&page, newPageView(Public(store.Summary(time.Now())))); err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_ = summaryPage.Execute(w, newPageView(store.Summary(time.Now())))
+		_, _ = page.WriteTo(w)
 	})
 	return mux
 }

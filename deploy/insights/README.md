@@ -33,3 +33,11 @@ DNS 给 `insights.roomusic.org` 加 A 记录指向服务器。使用 Cloudflare 
 ```bash
 git pull && docker compose up -d --build
 ```
+
+## 查看完整汇总
+
+公开页和 `/api/v1/summary` 只有活跃实例数和版本占比。维护者要看心跳里的全部分布时，在服务器上运行：
+
+```bash
+docker exec roomusic-insights roomusic-insights -summary -data /data
+```
