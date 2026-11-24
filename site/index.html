@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ROOMusic</title>
+<meta name="description" content="装在自己机器上的音乐库：按专辑、版本、碟和曲目理解你的音乐，一家人各用各的账号，在浏览器里听或推到家里的音箱。">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<style>
+:root{
+  color-scheme:light;
+  --paper:#f3f2f2;--surface:#eae9e9;--card:#f8f7f6;
+  --ink:#201f1d;--ink-2:#605d5d;--ink-3:#7d7979;
+  --rule:color-mix(in srgb,#201f1d 14%,transparent);
+  --gold:#b68235;--gold-text:#7d5411;--gold-soft:color-mix(in srgb,#b68235 12%,transparent);
+  --night:#151412;--cream:#f1ede6;--cream-2:#b7b0a5;--night-rule:color-mix(in srgb,#f1ede6 14%,transparent);
+  --font:system-ui,-apple-system,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC","Noto Sans SC",sans-serif;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  color-scheme:dark;
+  --paper:#1d1c1a;--surface:#262422;--card:#22211f;
+  --ink:#ece9e4;--ink-2:#b9b4ac;--ink-3:#8f8a83;
+  --rule:color-mix(in srgb,#ece9e4 13%,transparent);
+  --gold:#c9954a;--gold-text:#e1ad66;--gold-soft:color-mix(in srgb,#c9954a 16%,transparent);
+  --night:#121110;
+}}
+*{box-sizing:border-box}
+html{background:var(--paper);scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.7 var(--font);-webkit-text-size-adjust:100%}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}
+ul,ol{list-style:none}
+a{color:var(--gold-text);text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 40%,transparent);text-underline-offset:4px}
+a:hover{text-decoration-color:currentColor}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:3px}
+code,pre{font-family:var(--mono);font-size:.875em}
+.wrap{max-width:72rem;margin:0 auto;padding:0 48px}
+.icon{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+
+/* 页头 */
+.top{display:flex;justify-content:space-between;align-items:center;height:76px;font-size:15px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font-weight:600;font-size:17px;letter-spacing:.01em}
+.brand svg{width:30px;height:30px}
+.top nav ul{display:flex;align-items:center;gap:28px}
+.top nav a{color:var(--ink-2);text-decoration:none}
+.top nav a:hover{color:var(--ink)}
+.top nav .gh{display:flex}
+
+/* 首屏 */
+.hero{padding:56px 0 0}
+.intro{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:56px;align-items:end}
+.hero h1{font-size:clamp(44px,7.2vw,92px);font-weight:200;line-height:1.04;letter-spacing:-.035em}
+.hero h1 span{display:block}
+.hero .lead{max-width:30em;font-size:18px;line-height:1.75;color:var(--ink-2)}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.btn{display:inline-flex;align-items:center;gap:10px;height:46px;padding:0 22px;border:1px solid var(--rule);border-radius:4px;color:var(--ink);text-decoration:none;font-size:15px;transition:background-color .15s,border-color .15s}
+.btn:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.btn.primary{border-color:var(--gold);color:var(--gold-text)}
+.btn.primary:hover{background:var(--gold-soft)}
+
+/* 整理示意：左边是文件夹，右边是同一张专辑的四个版本 */
+.sorter{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 clamp(56px,9vw,140px);margin:64px 0 0;padding:40px 0 88px;border-top:1px solid var(--rule)}
+.sorter>figcaption{grid-column:1/-1;display:flex;justify-content:space-between;gap:24px;margin-bottom:24px;font-size:14px;color:var(--ink-3)}
+.wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.wires path{fill:none;stroke:var(--gold);stroke-width:1.25;opacity:.38;transition:opacity .2s,stroke-width .2s}
+.wires path.on{opacity:1;stroke-width:1.75}
+.sources{display:grid;gap:14px;align-content:start}
+.src{padding:12px 14px;border-left:2px solid transparent;font-family:var(--mono);font-size:12.5px;line-height:1.75;color:var(--ink-3);transition:border-color .2s,color .2s,background-color .2s}
+.src span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.src .dir{color:var(--ink-2)}
+.src.on{border-left-color:var(--gold);background:var(--gold-soft);color:var(--ink-2)}
+.src.on .dir{color:var(--ink)}
+
+.release{align-self:start;border:1px solid var(--rule);border-radius:6px;background:var(--card);padding:28px 28px 22px}
+.release h2{font-size:30px;font-weight:300;letter-spacing:-.015em;line-height:1.2}
+.release .by{margin-top:4px;color:var(--ink-2)}
+.vers{margin-top:22px;border-top:1px solid var(--rule)}
+.ver{display:grid;grid-template-columns:minmax(0,1fr) 3.4rem 6.6rem;align-items:center;gap:12px;width:100%;padding:11px 10px;margin:0;border:0;border-bottom:1px solid var(--rule);background:none;color:var(--ink);font:inherit;font-size:15px;text-align:left;cursor:pointer;font-variant-numeric:tabular-nums}
+.ver:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.ver[aria-pressed=true]{background:var(--gold-soft);box-shadow:inset 2px 0 var(--gold)}
+.ver b{font-weight:500}
+.ver span{color:var(--ink-2);font-size:14px}
+.ver span:last-child{text-align:right}
+.tracks{margin-top:18px;min-height:15.5rem}
+.disc{display:flex;justify-content:space-between;font-size:13px;color:var(--ink-3);padding:6px 10px 4px}
+.tracks ol li{display:grid;grid-template-columns:1.6rem minmax(0,1fr) auto;gap:8px;padding:5px 10px;font-size:14.5px;font-variant-numeric:tabular-nums}
+.tracks ol li span:first-child,.tracks ol li span:last-child{color:var(--ink-3)}
+.tracks ol li em{font-style:normal;color:var(--gold-text);font-size:13px;margin-left:6px}
+.tracks .more{padding:6px 10px;font-size:14px;color:var(--ink-3)}
+
+/* 功能 */
+.section{padding:104px 0}
+.section>header{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:48px;margin-bottom:40px}
+.section h2{font-size:clamp(30px,3.6vw,42px);font-weight:250;letter-spacing:-.02em;line-height:1.2}
+.section>header p{color:var(--ink-2);max-width:34em;align-self:end}
+.features{border-top:1px solid var(--ink)}
+.feature{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:48px;padding:30px 0 32px;border-bottom:1px solid var(--rule)}
+.feature h3{font-size:20px;font-weight:500;line-height:1.4}
+.feature p{max-width:36em;color:var(--ink-2)}
+.feature p+p,.feature p+.chain,.feature p+.tags{margin-top:16px}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tags li{padding:3px 12px;border:1px solid var(--rule);border-radius:999px;font-size:14px;color:var(--ink-2)}
+
+/* 信号路径 */
+.chain{display:flex;flex-wrap:wrap;align-items:stretch;gap:0;max-width:40em}
+.chain li{position:relative;padding:8px 26px 8px 0;font-size:14px;line-height:1.45}
+.chain li+li{padding-left:16px}
+.chain li:not(:last-child)::after{content:"";position:absolute;right:0;top:50%;width:14px;border-top:1px solid var(--gold)}
+.chain b{display:block;font-weight:500;color:var(--ink)}
+.chain span{color:var(--ink-3);font-variant-numeric:tabular-nums}
+
+/* 安装：深色版权页 */
+.install{background:var(--night);color:var(--cream)}
+.install .section>header p{color:var(--cream-2)}
+.install a{color:#e1ad66}
+.steps{display:grid;gap:0;border-top:1px solid color-mix(in srgb,var(--cream) 40%,transparent)}
+.step{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:48px;padding:30px 0;border-bottom:1px solid var(--night-rule)}
+.step h3{display:flex;gap:18px;align-items:baseline;font-size:20px;font-weight:400}
+.step h3 span{font-size:40px;font-weight:200;line-height:1;color:#c9954a;font-variant-numeric:tabular-nums;min-width:.7em}
+.step p{color:var(--cream-2);max-width:36em}
+.step p+.code,.step .code+p{margin-top:14px}
+.code{position:relative;border:1px solid var(--night-rule);border-radius:6px;background:color-mix(in srgb,var(--cream) 4%,transparent)}
+.code pre{margin:0;padding:16px 56px 16px 18px;overflow-x:auto;line-height:1.75;color:var(--cream);tab-size:2}
+.code pre .c{color:var(--cream-2)}
+.copy{position:absolute;top:8px;right:8px;display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:4px;background:none;color:var(--cream-2);cursor:pointer}
+.copy:hover{background:color-mix(in srgb,var(--cream) 8%,transparent);color:var(--cream)}
+.copy .done{display:none}
+.copy[data-done] .idle{display:none}
+.copy[data-done] .done{display:block;color:#e1ad66}
+.after{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px;margin-top:40px;color:var(--cream-2);font-size:15px}
+.after h3{font-size:16px;font-weight:500;color:var(--cream);margin-bottom:6px}
+.after p+.code{margin-top:12px}
+
+/* 开源与统计 */
+.open{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px}
+.open h2{font-size:24px;font-weight:300;letter-spacing:-.01em}
+.open p{margin-top:12px;color:var(--ink-2);max-width:32em}
+.open p.links{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:16px}
+
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 32px;padding:28px 0 52px;border-top:1px solid var(--rule);font-size:13px;color:var(--ink-3)}
+footer ul{display:flex;flex-wrap:wrap;gap:8px 24px}
+
+@media (max-width:900px){
+  .wrap{padding:0 20px}
+  .top nav ul{gap:20px}
+  .top nav .hide-s{display:none}
+  .hero{padding-top:28px}
+  .intro{grid-template-columns:minmax(0,1fr);gap:24px}
+  .hero .lead{font-size:17px}
+  .sorter{grid-template-columns:minmax(0,1fr);gap:28px;margin-top:52px;padding-bottom:64px}
+  .sorter>figcaption{flex-direction:column;gap:2px;margin-bottom:0}
+  .wires{display:none}
+  .sources{gap:6px}
+  .src{padding:8px 12px;font-size:12px}
+  .release{padding:22px 18px 16px}
+  .ver{grid-template-columns:minmax(0,1fr) 3rem 5.6rem;gap:8px;padding:11px 6px;font-size:14.5px}
+  .section{padding:72px 0}
+  .section>header,.feature,.step,.after,.open{grid-template-columns:minmax(0,1fr);gap:14px}
+  .section>header{margin-bottom:28px}
+  .after,.open{gap:36px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+@media (forced-colors:active){.wires path{stroke:CanvasText}.ver[aria-pressed=true]{outline:2px solid Highlight}}
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-gh" viewBox="0 0 24 24"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65S8.93 17.38 9 18v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></symbol>
+</svg>
+
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/" aria-label="ROOMusic 首页">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M3.75 27.75L32 4.05L60.25 27.75M56.25 24.4V56.95A3 3 0 0 1 53.25 59.95H10.75A3 3 0 0 1 7.75 56.95V24.4" fill="none" stroke="#b68235" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="35.7" r="18" fill="currentColor"/><path d="M35.27 22.6A13.5 13.5 0 0 1 44.84 31.53M28.73 48.8A13.5 13.5 0 0 1 19.16 39.87" fill="none" stroke="var(--paper)" stroke-width="1.5" stroke-linecap="round"/><circle cx="32" cy="35.7" r="6.25" fill="var(--paper)"/><circle cx="32" cy="35.7" r="1.25" fill="currentColor"/></svg>
+      ROOMusic
+    </a>
+    <nav aria-label="站点"><ul>
+      <li class="hide-s"><a href="#features">功能</a></li>
+      <li><a href="#install">安装</a></li>
+      <li><a href="/stats">使用统计</a></li>
+      <li><a class="gh" href="https://github.com/qlqqs/ROOMusic" aria-label="GitHub 上的源代码" title="GitHub 上的源代码"><svg class="icon" aria-hidden="true"><use href="#i-gh"/></svg></a></li>
+    </ul></nav>
+  </header>
+
+  <main>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="intro">
+    <h1 id="hero-title"><span>把音乐文件夹</span><span>变成唱片室</span></h1>
+    <div><p class="lead">ROOMusic 是装在你自己机器上的音乐库。它按专辑、版本、碟和曲目理解你的音乐，而不只是列出文件夹；给家里人各开一个账号，在浏览器里听，或者推到家里的音箱。</p>
+    <div class="actions">
+      <a class="btn primary" href="#install"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>安装</a>
+      <a class="btn" href="https://github.com/qlqqs/ROOMusic"><svg class="icon" aria-hidden="true"><use href="#i-gh"/></svg>查看源代码</a>
+    </div></div>
+    </div>
+
+    <figure class="sorter" id="sorter" data-active="legacy">
+      <figcaption><span>同一张专辑散在四个文件夹里，格式也各不相同</span><span>ROOMusic 把它们归成一张专辑的四个版本</span></figcaption>
+      <svg class="wires" aria-hidden="true"></svg>
+      <div class="sources" aria-label="音乐目录里的文件">
+        <div class="src" data-v="orig"><span class="dir">/music/Miles Davis/Kind of Blue (1959)/</span><span>Kind of Blue.cue</span><span>Kind of Blue.flac</span></div>
+        <div class="src" data-v="cd97"><span class="dir">/music/下载/kind_of_blue_1997/</span><span>01 So What.m4a</span><span>06 Flamenco Sketches (Alternate Take).m4a</span></div>
+        <div class="src" data-v="legacy"><span class="dir">/music/Jazz/Kind Of Blue [Legacy Edition]/</span><span>CD1/01-so_what.flac</span><span>CD2/01-…flac</span></div>
+        <div class="src" data-v="sacd"><span class="dir">/music/SACD/Miles Davis - Kind Of Blue/</span><span>01 - So What.dsf</span><span>05 - Flamenco Sketches.dsf</span></div>
+      </div>
+      <div class="release">
+        <h2>Kind of Blue</h2>
+        <p class="by">Miles Davis，1959</p>
+        <div class="vers" role="group" aria-label="版本">
+          <button class="ver" type="button" data-v="orig" aria-pressed="false"><b>首版</b><span>1 碟</span><span>FLAC + CUE</span></button>
+          <button class="ver" type="button" data-v="cd97" aria-pressed="false"><b>1997 再版</b><span>1 碟</span><span>ALAC</span></button>
+          <button class="ver" type="button" data-v="legacy" aria-pressed="true"><b>Legacy Edition</b><span>2 碟</span><span>FLAC</span></button>
+          <button class="ver" type="button" data-v="sacd" aria-pressed="false"><b>SACD</b><span>1 碟</span><span>DSD</span></button>
+        </div>
+        <div class="tracks" id="tracks" aria-live="polite"></div>
+      </div>
+    </figure>
+  </section>
+
+  <section class="section" id="features" aria-labelledby="features-title">
+    <header><h2 id="features-title">能做什么</h2><p>一个管理员负责整理音乐库，其他成员各自听歌、收藏、建歌单。扫描只读，从不改动你的音乐文件。</p></header>
+    <div class="features">
+      <article class="feature"><h3>在浏览器里听</h3><div>
+        <p>服务器统一解码，ALAC、DSD 和 CUE 分轨在浏览器里都能直接播放。支持无缝播放、交叉渐变和音量均衡，歌词逐行同步。</p>
+        <p>网页可以装到手机主屏幕，锁屏界面能看到正在播放并控制；也可以在一个页面上遥控另一台设备的播放。</p>
+      </div></article>
+      <article class="feature"><h3>推到家里的音箱</h3><div>
+        <p>服务器自动找到家里的功放、音箱、电视和播放软件，把播放直接推给它们，包括 Chromecast、Nest 音箱、HomePod、Apple TV 与 Mac。</p>
+        <ul class="tags" aria-label="支持的协议"><li>UPnP / DLNA</li><li>Google Cast</li><li>AirPlay</li></ul>
+      </div></article>
+      <article class="feature"><h3>每个人自己的声音</h3><div>
+        <p>每位成员可以设置自己的参数均衡（能导入耳机均衡曲线）、卷积、采样率转换与 Headroom。推到音箱时照常生效，播放时实时显示信号经过的每一步。</p>
+        <ol class="chain" aria-label="信号路径示例">
+          <li><b>FLAC</b><span>24 bit，96 kHz</span></li>
+          <li><b>参数均衡</b><span>耳机曲线</span></li>
+          <li><b>卷积</b><span>房间校正</span></li>
+          <li><b>采样率转换</b><span>48 kHz</span></li>
+          <li><b>Headroom</b><span>−3 dB</span></li>
+          <li><b>AirPlay</b><span>客厅</span></li>
+        </ol>
+      </div></article>
+      <article class="feature"><h3>资料自己补全</h3><div>
+        <p>打开自动整理后，从 MusicBrainz 等来源补封面、歌词、空着的发行信息，以及艺人的图片和简介；拿不准的交给模型判断，开放资料库里查不到的艺人可以联网查找并附上引用的网页。</p>
+        <p>管理员也可以手动修正发行信息、调整归组、合并或拆分艺人。所有修改都能撤销，重新扫描不会覆盖。</p>
+      </div></article>
+      <article class="feature"><h3>管家</h3><div>
+        <p>接入你自己的模型服务后，用对话查曲库、放歌、整理资料；修改前可以先让你确认，也可以交给另一次模型调用审查。Claude Code 等 MCP 客户端也能连进来。</p>
+      </div></article>
+      <article class="feature"><h3>一家人一起用</h3><div>
+        <p>管理员添加成员，每人有自己的播放历史、收藏和歌单，可以设置成员之间是否共享局域网设备。数据库每天自动备份，升级前也会先备份。</p>
+      </div></article>
+    </div>
+  </section>
+  </main>
+</div>
+
+<section class="install" id="install" aria-labelledby="install-title"><div class="wrap"><div class="section">
+  <header><h2 id="install-title">安装</h2><p>需要 Docker 与 Docker Compose v2。用群晖、飞牛、绿联、威联通、TrueNAS、Unraid 等 NAS 的 Docker 界面安装，不用命令行，见<a href="https://github.com/qlqqs/ROOMusic/blob/main/docs/install-nas.md">在 NAS 上安装</a>。</p></header>
+  <ol class="steps">
+    <li class="step"><h3><span>1</span>下载部署文件</h3><div>
+      <div class="code"><pre><code>mkdir roomusic &amp;&amp; cd roomusic
+curl -fL -o compose.yaml https://raw.githubusercontent.com/qlqqs/ROOMusic/main/compose.prod.yaml
+curl -fL -o .env https://raw.githubusercontent.com/qlqqs/ROOMusic/main/.env.prod.example
+chmod 600 .env</code></pre><button class="copy" type="button" aria-label="复制命令" title="复制"><svg class="icon idle" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done" aria-hidden="true"><use href="#i-check"/></svg></button></div>
+    </div></li>
+    <li class="step"><h3><span>2</span>填写音乐目录</h3><div>
+      <p>编辑 <code>.env</code>。读取音乐的用户不是 uid 1000 时，同时填写它的用户与组 ID。</p>
+      <div class="code"><pre><code>ROOMUSIC_MUSIC_DIR=/path/to/music
+<span class="c"># PUID=1000
+# PGID=1000</span></code></pre><button class="copy" type="button" aria-label="复制配置" title="复制"><svg class="icon idle" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done" aria-hidden="true"><use href="#i-check"/></svg></button></div>
+    </div></li>
+    <li class="step"><h3><span>3</span>启动</h3><div>
+      <div class="code"><pre><code>docker compose up -d --wait</code></pre><button class="copy" type="button" aria-label="复制命令" title="复制"><svg class="icon idle" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done" aria-hidden="true"><use href="#i-check"/></svg></button></div>
+      <p>打开 <code>http://&lt;主机&gt;:8090</code>，创建管理员，在“扫描目录”添加 <code>/music</code>，扫描完成后就可以听歌了。</p>
+    </div></li>
+  </ol>
+  <div class="after">
+    <div><h3>升级</h3><p>默认使用最新版本。要固定或降级，把 <code>.env</code> 里的 <code>ROOMUSIC_VERSION</code> 改成具体版本，再执行同样的命令；数据库结构变化前会自动备份。</p>
+      <div class="code"><pre><code>docker compose pull &amp;&amp; docker compose up -d --wait</code></pre><button class="copy" type="button" aria-label="复制命令" title="复制"><svg class="icon idle" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon done" aria-hidden="true"><use href="#i-check"/></svg></button></div></div>
+    <div><h3>更多</h3><p>端口、备份恢复、反向代理和排查见<a href="https://github.com/qlqqs/ROOMusic/blob/main/deploy/production/README.md">部署说明</a>；用 Claude Code 等客户端连接见<a href="https://github.com/qlqqs/ROOMusic/blob/main/docs/steward-mcp.md">MCP 连接说明</a>；写数据源插件见<a href="https://github.com/qlqqs/ROOMusic/blob/main/docs/plugins.md">插件开发说明</a>。</p></div>
+  </div>
+</div></div></section>
+
+<div class="wrap">
+  <section class="section open" aria-label="开源与统计">
+    <div><h2>源代码公开</h2><p>ROOMusic 以 AGPL-3.0 发布，可以自由使用、修改和分发。分发修改版，或者把修改版作为网络服务提供给别人用时，需要以同一许可公开修改后的源码。</p>
+      <p class="links"><a href="https://github.com/qlqqs/ROOMusic">GitHub</a><a href="https://github.com/qlqqs/ROOMusic/blob/main/CONTRIBUTING.md">参与贡献</a></p></div>
+    <div><h2>匿名统计</h2><p>每个实例每天发送一次匿名统计：版本、曲库规模的分档、用到了哪些功能，不含曲目、文件名、账号或 IP。可以在设置里关闭，汇总结果对所有人公开。</p>
+      <p class="links"><a href="/stats">使用统计</a><a href="https://github.com/qlqqs/ROOMusic/blob/main/docs/insights.md">收集了什么、怎么关闭</a></p></div>
+  </section>
+  <footer>
+    <p>Copyright © 2026 qlqqs</p>
+    <ul><li><a href="/stats">使用统计</a></li><li><a href="https://github.com/qlqqs/ROOMusic">源代码</a></li><li><a href="https://github.com/qlqqs/ROOMusic/blob/main/LICENSE">许可证</a></li></ul>
+  </footer>
+</div>
+
+<script>
+(() => {
+  const side = ["So What", "Freddie Freeloader", "Blue in Green", "All Blues", "Flamenco Sketches"];
+  const times = ["9:22", "9:46", "5:37", "11:33", "9:26"];
+  const base = side.map((t, i) => [t, times[i]]);
+  const alt = ["Flamenco Sketches", "9:32", "另录版本"];
+  const data = {
+    orig: { discs: [{ tracks: base, note: "从一个整轨文件按 CUE 分轨" }] },
+    cd97: { discs: [{ tracks: [...base, alt] }] },
+    legacy: { discs: [{ tracks: [...base, alt] }, { collapsed: true }] },
+    sacd: { discs: [{ tracks: base, note: "DSD 由服务器解码后播放" }] },
+  };
+  const fig = document.getElementById("sorter");
+  const list = document.getElementById("tracks");
+  const svg = fig.querySelector(".wires");
+  const vers = [...fig.querySelectorAll(".ver")];
+  const srcs = [...fig.querySelectorAll(".src")];
+
+  const render = (v) => {
+    const discs = data[v].discs;
+    list.replaceChildren(...discs.map((d, i) => {
+      const box = document.createElement("div");
+      const head = document.createElement("p");
+      head.className = "disc";
+      head.innerHTML = `<span>碟 ${i + 1}</span><span></span>`;
+      if (d.note) head.lastChild.textContent = d.note;
+      box.append(head);
+      if (d.collapsed) {
+        const more = document.createElement("p");
+        more.className = "more";
+        more.textContent = "第二张碟的曲目也在这个版本里";
+        box.append(more);
+        return box;
+      }
+      const ol = document.createElement("ol");
+      d.tracks.forEach(([name, time, tag], n) => {
+        const li = document.createElement("li");
+        li.innerHTML = "<span></span><span></span><span></span>";
+        li.children[0].textContent = n + 1;
+        li.children[1].textContent = name;
+        if (tag) { const em = document.createElement("em"); em.textContent = tag; li.children[1].append(em); }
+        li.children[2].textContent = time;
+        ol.append(li);
+      });
+      box.append(ol);
+      return box;
+    }));
+  };
+
+  const select = (v) => {
+    fig.dataset.active = v;
+    vers.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
+    srcs.forEach((s) => s.classList.toggle("on", s.dataset.v === v));
+    svg.querySelectorAll("path").forEach((p) => p.classList.toggle("on", p.dataset.v === v));
+    render(v);
+  };
+
+  // 连线从每个文件夹的右缘连到对应版本的左缘。
+  const draw = () => {
+    const box = fig.getBoundingClientRect();
+    svg.setAttribute("viewBox", `0 0 ${box.width} ${box.height}`);
+    svg.replaceChildren(...srcs.map((s) => {
+      const a = s.getBoundingClientRect();
+      const b = fig.querySelector(`.ver[data-v="${s.dataset.v}"]`).getBoundingClientRect();
+      const x1 = a.right - box.left + 12, y1 = a.top + a.height / 2 - box.top;
+      const x2 = b.left - box.left - 8, y2 = b.top + b.height / 2 - box.top;
+      const mid = (x1 + x2) / 2;
+      const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      p.setAttribute("d", `M${x1} ${y1} C${mid} ${y1} ${mid} ${y2} ${x2} ${y2}`);
+      p.dataset.v = s.dataset.v;
+      if (s.dataset.v === fig.dataset.active) p.classList.add("on");
+      return p;
+    }));
+  };
+
+  vers.forEach((b) => b.addEventListener("click", () => select(b.dataset.v)));
+  srcs.forEach((s) => s.addEventListener("mouseenter", () => select(s.dataset.v)));
+  select(fig.dataset.active);
+  new ResizeObserver(draw).observe(fig);
+
+  // 首次进入视野时把连线依次画出来，这是页面上唯一的入场动画。
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      svg.querySelectorAll("path").forEach((p, i) => {
+        const len = p.getTotalLength();
+        p.animate([{ strokeDasharray: len, strokeDashoffset: len }, { strokeDasharray: len, strokeDashoffset: 0 }],
+          { duration: 900, delay: 150 + i * 140, easing: "cubic-bezier(.3,.6,.2,1)", fill: "backwards" });
+      });
+    }, { threshold: 0.35 });
+    io.observe(fig);
+  }
+
+  document.querySelectorAll(".copy").forEach((btn) => btn.addEventListener("click", async () => {
+    const text = btn.previousElementSibling.innerText.trim();
+    try { await navigator.clipboard.writeText(text); } catch { return; }
+    btn.dataset.done = "";
+    btn.setAttribute("aria-label", "已复制");
+    setTimeout(() => { delete btn.dataset.done; btn.setAttribute("aria-label", "复制"); }, 1600);
+  }));
+})();
+</script>
+</body></html>
