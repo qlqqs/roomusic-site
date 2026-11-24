@@ -3,10 +3,11 @@
 <title>ROOMusic</title>
 <meta name="description" content="装在自己机器上的音乐库：按专辑、版本、碟和曲目理解你的音乐，一家人各用各的账号，在浏览器里听或推到家里的音箱。">
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
-<link rel="preload" href="/fonts/noto-serif-sc-300.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/noto-serif-sc-900.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 /* 展示字体只含页面标题用到的字形，由 fonts/fetch.sh 生成 */
 @font-face{font-family:"ROOM Serif SC";src:url(/fonts/noto-serif-sc-300.woff2) format("woff2");font-weight:300;font-display:swap}
+@font-face{font-family:"ROOM Serif SC";src:url(/fonts/noto-serif-sc-900.woff2) format("woff2");font-weight:900;font-display:swap}
 @font-face{font-family:"ROOM Cormorant";src:url(/fonts/cormorant-300.woff2) format("woff2");font-weight:300;font-display:swap}
 @font-face{font-family:"ROOM Cormorant";src:url(/fonts/cormorant-500.woff2) format("woff2");font-weight:500;font-display:swap}
 :root{
@@ -52,8 +53,9 @@ code,pre{font-family:var(--mono);font-size:.875em}
 /* 首屏：标题与导语并排，下面是整理示意 */
 .hero{padding:40px 0 112px}
 .intro{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:64px;align-items:center}
-.hero h1{font:300 clamp(36px,4.1vw,58px)/1.3 var(--display);letter-spacing:.02em}
+.hero h1{font:900 clamp(44px,6.1vw,90px)/1.12 var(--display);letter-spacing:.01em}
 .hero h1 span{display:block;white-space:nowrap}
+.hero h1 small{display:block;font-size:.5em;line-height:1.3;color:var(--ink-2)}
 .lead{text-wrap:pretty;max-width:30em;font-size:18px;line-height:1.8;color:var(--ink-2)}
 .lead b{font-weight:500;color:var(--ink)}
 .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
@@ -156,8 +158,8 @@ footer ul{display:flex;flex-wrap:wrap;gap:8px 24px}
   .top nav .hide-s{display:none}
   .hero{padding:16px 0 72px}
   .intro{grid-template-columns:minmax(0,1fr);gap:24px}
-  /* 第一行九个字刚好排满一行 */
-  .hero h1{font-size:calc((100vw - 40px) / 9.8)}
+  /* “私人音乐管家”六个字刚好排满一行 */
+  .hero h1{font-size:calc((100vw - 40px) / 6.3)}
   .lead{font-size:17px}
   .sorter{margin-top:44px}
   .sources{gap:6px}
@@ -196,7 +198,7 @@ footer ul{display:flex;flex-wrap:wrap;gap:8px 24px}
   <main>
   <section class="hero" aria-labelledby="hero-title">
     <div class="intro">
-      <h1 id="hero-title"><span>强大的私人音乐管家</span></h1>
+      <h1 id="hero-title"><small>强大的</small><span>私人音乐管家</span></h1>
       <div>
       <p class="lead"><b>ROOMusic 装在你自己的机器上。</b>它不只是列出文件夹：同一张专辑的不同版本、碟和曲目都分得清楚。家里人各用各的账号，在浏览器里听，或者推到家里的音箱。</p>
       <div class="actions">
