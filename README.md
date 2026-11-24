@@ -6,10 +6,12 @@
 
 | 目录 | 内容 | 对外地址 |
 | --- | --- | --- |
-| `insights/` | 统计端 `roomusic-insights`（Go）：接收各实例的匿名心跳，公开汇总接口与汇总页 | `https://insights.roomusic.org/` |
+| `insights/` | 统计端 `roomusic-insights`（Go）：接收各实例的匿名心跳，公开汇总接口与使用统计页 | `https://roomusic.org/stats`、`/api/v1/` |
 | `deploy/insights/` | 统计端的 Compose、Dockerfile 与部署说明 | |
-| `site/` | 预留：门户页面 | `https://roomusic.org/` |
+| `site/` | 预留：门户页面 | `https://roomusic.org/` 下的其他路径 |
 | `docs/` | 心跳格式与统计端合同 | |
+
+所有页面共用域名 `roomusic.org`，按路径区分。门户首页上线前，`/` 临时跳转到 `/stats`。
 
 统计端收集的字段与关闭方法见 ROOMusic 的[匿名统计说明](https://github.com/qlqqs/ROOMusic/blob/main/docs/insights.md)；心跳格式与统计端的处理规则见 [docs/heartbeat.md](docs/heartbeat.md)。
 

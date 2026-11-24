@@ -26,6 +26,7 @@ ROOMusic 实例一侧（生成、发送、管理员接口）的合同在 ROOMusi
 - 同时接受 `schema` 1、2、3。`cast` 分布只计近 30 天活跃且使用 `schema` 2 或更高版本的实例，`airplay` 分布只计近 30 天活跃且使用 `schema` 3 的实例。
 - `GET /api/v1/summary`：公开的使用统计，结构见 `insights/internal/collector/public.go` 的 `PublicSummary`：
   `generated_at`、`active_7d`、`active_30d`，以及 `versions`（实例最多的 4 个版本，从新到旧，其余并入 `other`）。心跳里的其他字段不公开。
-- `GET /`：使用统计页，内容与公开接口相同，不加载外部资源。
+- `GET /stats`：使用统计页，内容与公开接口相同，不加载外部资源。
+- `GET /`：门户首页上线前临时跳转（302）到 `/stats`。
 - 完整汇总只给维护者本地看：`roomusic-insights -summary -data <数据目录>` 把全部分布以 JSON 打到标准输出（会顺带清理 90 天未见的实例）。
 - 部署：非 root、只读根文件系统、`cap_drop: [ALL]`、只监听 `127.0.0.1:18110`，由反向代理提供 HTTPS。

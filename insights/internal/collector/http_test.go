@@ -210,7 +210,7 @@ func TestInsightsCollectorSummaryAndPage(t *testing.T) {
 		t.Errorf("完整汇总 = %+v，期望 %+v", full, wantFull)
 	}
 
-	page := getInsightsCollector(h, "/")
+	page := getInsightsCollector(h, "/stats")
 	if page.Code != http.StatusOK || page.Header().Get("Content-Type") != "text/html; charset=utf-8" {
 		t.Fatalf("HTML 汇总响应 %d %v", page.Code, page.Header())
 	}
@@ -247,8 +247,25 @@ func TestInsightsCollectorSummaryAndPage(t *testing.T) {
 	}
 }
 
+func TestInsightsCollectorStatsRoutes(t *testing.T) {
+	h := NewHandler(newInsightsCollector(t))
+	root := getInsightsCollector(h, "/")
+	if root.Code != http.StatusFound {
+		t.Errorf("GET / 返回 %d，期望 302", root.Code)
+	}
+	if location := root.Header().Get("Location"); location != "/stats" {
+		t.Errorf("GET / 的 Location 为 %q，期望 %q", location, "/stats")
+	}
+
+	for _, path := range []string{"/stats/", "/other"} {
+		if r := getInsightsCollector(h, path); r.Code != http.StatusNotFound {
+			t.Errorf("GET %s 返回 %d，期望 404", path, r.Code)
+		}
+	}
+}
+
 func TestInsightsCollectorEmptyPage(t *testing.T) {
-	page := getInsightsCollector(NewHandler(newInsightsCollector(t)), "/")
+	page := getInsightsCollector(NewHandler(newInsightsCollector(t)), "/stats")
 	if page.Code != http.StatusOK {
 		t.Fatalf("HTML 汇总返回 %d，期望 200", page.Code)
 	}
@@ -266,7 +283,7 @@ func TestInsightsCollectorPageRenderError(t *testing.T) {
 	t.Cleanup(func() { summaryPage = original })
 	summaryPage = template.Must(template.New("broken").Parse(`<p>页面前缀</p>{{.MissingField}}`))
 
-	page := getInsightsCollector(NewHandler(newInsightsCollector(t)), "/")
+	page := getInsightsCollector(NewHandler(newInsightsCollector(t)), "/stats")
 	if page.Code != http.StatusInternalServerError {
 		t.Errorf("模板渲染失败时返回 %d，期望 500", page.Code)
 	}

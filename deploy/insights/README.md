@@ -17,7 +17,7 @@ docker compose up -d --build
 
 ## 反向代理
 
-站点 `insights.roomusic.org`，HTTPS 证书由反向代理申请。把请求转发到 `http://127.0.0.1:18110`，并设置：
+站点 `roomusic.org`，HTTPS 证书由反向代理申请。统计端占用 `/stats` 和 `/api/v1/`；门户首页上线前，整站转发到 `http://127.0.0.1:18110`（`/` 会跳到 `/stats`），以后再把 `/` 分给门户页面。转发时设置：
 
 ```nginx
 proxy_set_header Host $host;
@@ -25,7 +25,7 @@ proxy_set_header X-Real-IP $remote_addr;
 client_max_body_size 8k;
 ```
 
-DNS 给 `insights.roomusic.org` 加 A 记录指向服务器。使用 Cloudflare 代理时，反向代理收到的 `$remote_addr` 是 Cloudflare 的地址，限速会按 Cloudflare 节点计数；只解析不代理（灰色云朵）时是客户端地址。
+DNS 给 `roomusic.org` 加 A 记录指向服务器。使用 Cloudflare 代理时，反向代理收到的 `$remote_addr` 是 Cloudflare 的地址，限速会按 Cloudflare 节点计数；只解析不代理（灰色云朵）时是客户端地址。
 
 ## 用面板管理（如 1Panel）
 

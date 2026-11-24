@@ -96,6 +96,10 @@ func NewHandler(store *Store) http.Handler {
 		_ = json.NewEncoder(w).Encode(Public(store.Summary(time.Now())))
 	})
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		// 门户首页上线前，访问根路径时临时跳转到统计页。
+		http.Redirect(w, r, "/stats", http.StatusFound)
+	})
+	mux.HandleFunc("GET /stats", func(w http.ResponseWriter, r *http.Request) {
 		// 先渲染到缓冲区，模板出错时返回 500，而不是半截页面。
 		var page bytes.Buffer
 		if err := summaryPage.Execute(&page, newPageView(Public(store.Summary(time.Now())))); err != nil {
