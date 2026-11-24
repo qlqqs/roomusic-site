@@ -21,7 +21,7 @@ ROOMusic 实例一侧（生成、发送、管理员接口）的合同在 ROOMusi
 ## 统计端
 
 - 先按来源限速（IPv4 /32、IPv6 /64，每小时 30 次，超出 429），再校验格式。
-  只有来自 `-trusted-proxy` 地址的连接才采用 `X-Real-IP`。IP 只在内存的限速表里，过期清理，不写文件或日志。
+  请求带合法且不含 zone 的 `X-Real-IP` 时按它限速，否则按连接对端地址。IP 只在内存的限速表里，过期清理，不写文件或日志。
 - 存储：`<data>/instances.json`，按 `instance_id` 保存 `first_seen`、`last_seen` 与最新载荷；先写临时文件再改名；启动时读入；90 天未见的实例删除。
 - 同时接受 `schema` 1、2、3。`cast` 分布只计近 30 天活跃且使用 `schema` 2 或更高版本的实例，`airplay` 分布只计近 30 天活跃且使用 `schema` 3 的实例。
 - `GET /api/v1/summary`：公开的使用统计，结构见 `insights/internal/collector/public.go` 的 `PublicSummary`：

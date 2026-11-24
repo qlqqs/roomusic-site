@@ -6,7 +6,6 @@ import (
 	"mime"
 	"net/http"
 	"net/netip"
-	"slices"
 	"sync"
 	"time"
 
@@ -58,21 +57,19 @@ func (l *limiter) allow(addr netip.Addr, now time.Time) bool {
 	return true
 }
 
-func NewHandler(store *Store, trustedProxies ...netip.Addr) http.Handler {
+func NewHandler(store *Store) http.Handler {
 	limit := limiter{clients: make(map[netip.Prefix]*bucket)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/v1/heartbeat", func(w http.ResponseWriter, r *http.Request) {
-		peer, err := netip.ParseAddrPort(r.RemoteAddr)
-		if err != nil {
-			w.WriteHeader(http.StatusBadRequest)
-			return
-		}
-		addr := peer.Addr()
-		// 本机反向代理覆盖 X-Real-IP；其他连接始终按 TCP 对端限速。
-		if slices.Contains(trustedProxies, addr.Unmap()) {
-			if forwarded, err := netip.ParseAddr(r.Header.Get("X-Real-IP")); err == nil && forwarded.Zone() == "" {
-				addr = forwarded
+		// 优先按 X-Real-IP 中合法且不带 zone 的 IP 限速，否则按 TCP 对端地址限速。
+		addr, err := netip.ParseAddr(r.Header.Get("X-Real-IP"))
+		if err != nil || addr.Zone() != "" {
+			peer, err := netip.ParseAddrPort(r.RemoteAddr)
+			if err != nil {
+				w.WriteHeader(http.StatusBadRequest)
+				return
 			}
+			addr = peer.Addr()
 		}
 		if !limit.allow(addr, time.Now()) {
 			w.WriteHeader(http.StatusTooManyRequests)

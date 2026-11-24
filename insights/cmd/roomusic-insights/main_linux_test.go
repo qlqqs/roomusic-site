@@ -25,7 +25,7 @@ func TestInsightsCollectorProcessPrivacy(t *testing.T) {
 	const addressEnv = "ROOMUSIC_INSIGHTS_TEST_LISTEN_ADDR"
 	const dataEnv = "ROOMUSIC_INSIGHTS_TEST_PROCESS_DATA"
 	if addr := os.Getenv(addressEnv); addr != "" {
-		os.Args = []string{os.Args[0], "-addr", addr, "-data", os.Getenv(dataEnv), "-trusted-proxy", "127.0.0.1"}
+		os.Args = []string{os.Args[0], "-addr", addr, "-data", os.Getenv(dataEnv)}
 		flag.CommandLine = flag.NewFlagSet(os.Args[0], flag.ExitOnError)
 		main()
 		return

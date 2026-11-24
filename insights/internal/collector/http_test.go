@@ -132,11 +132,11 @@ func TestInsightsCollectorRateLimitPrefixes(t *testing.T) {
 	}{
 		{"ipv4_32", "198.51.100.18:12000", "", "[::ffff:198.51.100.18]:12001", "", "198.51.100.19:12001", ""},
 		{"ipv6_64", "[2001:db8:0:1::aaaa]:12000", "", "[2001:db8:0:1::bbbb]:12001", "", "[2001:db8:0:2::aaaa]:12001", ""},
-		{"trusted_proxy", "127.0.0.1:12000", "198.51.100.18", "127.0.0.1:12001", "198.51.100.18", "127.0.0.1:12001", "198.51.100.19"},
-		{"untrusted_proxy", "192.0.2.10:12000", "198.51.100.18", "192.0.2.10:12001", "198.51.100.19", "192.0.2.11:12001", "198.51.100.18"},
+		{"real_ip", "192.0.2.10:12000", "198.51.100.18", "192.0.2.11:12001", "198.51.100.18", "192.0.2.10:12001", "198.51.100.19"},
+		{"invalid_real_ip", "192.0.2.10:12000", "not-an-ip", "192.0.2.10:12001", "fe80::1%eth0", "192.0.2.11:12001", "not-an-ip"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			h := NewHandler(newInsightsCollector(t), netip.MustParseAddr("127.0.0.1"))
+			h := NewHandler(newInsightsCollector(t))
 			body := encodeInsightsHeartbeat(t, insightsHeartbeat(collectorFixtureID))
 			for i := range 30 {
 				if r := postInsightsHeartbeat(h, body, tc.peer, tc.forwarded, "application/json"); r.Code != http.StatusNoContent {
