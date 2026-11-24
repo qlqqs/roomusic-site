@@ -99,7 +99,7 @@ func NewHandler(store *Store, trustedProxies ...netip.Addr) http.Handler {
 	})
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_ = summaryPage.Execute(w, store.Summary(time.Now()))
+		_ = summaryPage.Execute(w, newPageView(store.Summary(time.Now())))
 	})
 	return mux
 }

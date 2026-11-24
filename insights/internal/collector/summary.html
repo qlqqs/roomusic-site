@@ -1,42 +1,132 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ROOMusic · 匿名实例统计</title>
+<title>ROOMusic 匿名实例统计</title>
+<meta name="description" content="ROOMusic 各实例匿名自报的活跃数与功能使用情况，每天汇总。">
 <style>
-:root{color-scheme:light dark;font-family:"Source Sans 3",system-ui,sans-serif}
-body{margin:0 auto;max-width:60rem;padding:2rem clamp(1rem,5vw,4rem);line-height:1.6}
-h1,h2,h3{line-height:1.2}small{font-size:.9rem;font-weight:400}p{margin:.5rem 0}
-.metrics,.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:1rem}
-.metrics strong{display:block;font-size:2.5rem;font-variant-numeric:tabular-nums}
-section,footer{border-top:1px solid #8887;margin-top:1.5rem;padding-top:.6rem}
-table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:.3rem .5rem;border-bottom:1px solid #8885}
-td:last-child,th:last-child{text-align:right}td{overflow-wrap:anywhere}a{color:LinkText}
+:root{
+  color-scheme:light;
+  --paper:#f3f2f2;--ink:#201f1d;--ink-2:#605d5d;--ink-3:#7d7979;
+  --rule:color-mix(in srgb,#201f1d 10%,transparent);--rule-strong:color-mix(in srgb,#201f1d 22%,transparent);
+  --gold:#b68235;--gold-text:#7d5411;--bar:#a06f24;--track:color-mix(in srgb,#b68235 15%,#f3f2f2);
+  --wash:color-mix(in srgb,#201f1d 4%,transparent);
+  --font:system-ui,-apple-system,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC","Noto Sans SC",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  color-scheme:dark;
+  --paper:#1d1c1a;--ink:#ece9e4;--ink-2:#b9b4ac;--ink-3:#8f8a83;
+  --rule:color-mix(in srgb,#ece9e4 10%,transparent);--rule-strong:color-mix(in srgb,#ece9e4 22%,transparent);
+  --gold:#bd893c;--gold-text:#e1ad66;--bar:#bd893c;--track:color-mix(in srgb,#bd893c 20%,#1d1c1a);
+  --wash:color-mix(in srgb,#ece9e4 5%,transparent);
+}}
+*{box-sizing:border-box}
+html{background:var(--paper)}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.6 var(--font);-webkit-text-size-adjust:100%}
+.page{max-width:60rem;margin:0 auto;padding:0 32px}
+a{color:var(--gold-text);text-underline-offset:3px;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible{outline:2px solid var(--gold-text);outline-offset:2px;border-radius:2px}
+h1,h2,h3{margin:0;font-weight:600;line-height:1.3}
+p{margin:0}
+
+/* 顶栏：以后门户的其他页面在这里加入口 */
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:24px 0 16px;border-bottom:1px solid var(--gold)}
+.brand{font-weight:600;font-size:16px;color:var(--ink);text-decoration:none;letter-spacing:.01em}
+.top nav{display:flex;gap:20px;font-size:14px}
+
+/* 首屏数字 */
+.hero{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:8px 40px;align-items:end;padding:48px 0 40px;border-bottom:1px solid var(--rule)}
+.hero h1{grid-column:1/-1;font-size:15px;color:var(--ink-2);font-weight:500}
+.figure{font-size:clamp(72px,14vw,128px);font-weight:600;line-height:.9;letter-spacing:-.02em}
+.figure-label{margin-top:12px;color:var(--ink-2)}
+.side{display:grid;gap:4px;padding:0 0 34px 24px;border-left:1px solid var(--gold)}
+.side strong{font-size:32px;font-weight:600;line-height:1.1}
+.side span{color:var(--ink-2);font-size:14px}
+.lede{grid-column:1/-1;margin-top:24px;color:var(--ink-2);max-width:38em}
+
+/* 分区 */
+section{padding:32px 0 36px;border-bottom:1px solid var(--rule)}
+.head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:20px}
+.head h2{font-size:18px}
+.head p{color:var(--ink-3);font-size:13px}
+
+/* 一行：名称、条、数量、占比 */
+.meters{list-style:none;margin:0;padding:0}
+.meters li{display:grid;grid-template-columns:minmax(6.5em,11em) minmax(0,1fr) 3.5em 3.5em;align-items:center;gap:16px;
+  padding:7px 8px;margin:0 -8px;border-radius:4px}
+.meters li:hover{background:var(--wash)}
+.k{color:var(--ink);overflow-wrap:anywhere}
+.n,.p{text-align:right;font-variant-numeric:tabular-nums}
+.p{color:var(--ink-2)}
+.bar{position:relative;height:8px;border-radius:4px;background:var(--track)}
+.bar::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--bar);border-radius:0 4px 4px 0}
+.meters li.zero .k,.meters li.zero .n{color:var(--ink-3)}
+
+/* 小图组：同一分区里的几个分布并排，共用同一种行 */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 48px}
+.dist h3{font-size:15px}
+.dist header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-bottom:8px;margin-bottom:4px;border-bottom:1px solid var(--rule)}
+.dist header span{font-size:13px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.dist .meters li{grid-template-columns:minmax(5em,7.5em) minmax(0,1fr) 2.75em 3em;gap:12px;padding:5px 8px;font-size:14px}
+.stack{display:grid;gap:28px;align-content:start}
+.basis,.none{margin-top:8px;font-size:13px;color:var(--ink-3)}
+
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;padding:24px 0 40px;font-size:13px;color:var(--ink-2)}
+footer p{max-width:44em}footer time{white-space:nowrap}
+footer nav{display:flex;flex-wrap:wrap;gap:16px}
+
+@media (max-width:767px){
+  .page{padding:0 16px}
+  .hero{grid-template-columns:1fr;padding:32px 0 28px}
+  .hero{grid-template-columns:auto minmax(0,1fr);gap:8px 24px}
+  .side{padding:0 0 30px 16px}
+  .side strong{font-size:24px}
+  .grid{grid-template-columns:1fr}
+  .meters li{grid-template-columns:minmax(0,1fr) 3em 3em;gap:4px 12px}
+  .meters li .bar{grid-column:1/-1;grid-row:2}
+  .dist .meters li{grid-template-columns:5.5em minmax(0,1fr) 2.5em 2.75em;gap:10px}
+  .dist .meters li .bar{grid-column:auto;grid-row:auto}
+  .head{flex-direction:column;gap:4px}
+}
+@media (forced-colors:active){.bar{border:1px solid CanvasText}.bar::before{background:CanvasText}}
 </style></head>
-<body><main><h1>ROOMusic 匿名实例统计 <small lang="en">Instance insights</small></h1>
-<p>数据来自各实例自报，同一实例在每个时间窗口内只计一次。</p>
-<section><h2>活跃实例 <small lang="en">Active instances</small></h2>
-<div class="metrics"><p>最近 7 天<strong>{{.Active7d}}</strong></p><p>最近 30 天<strong>{{.Active30d}}</strong></p></div></section>
-<section><h2>功能使用情况 <small lang="en">Feature adoption</small></h2>
-<table><thead><tr><th>功能</th><th>启用实例</th><th>占 30 天活跃实例</th></tr></thead>
-<tbody>
-<tr><td>自动整理</td><td>{{.Features.AutoCuration}}</td><td>{{percent .Features.AutoCuration .Active30d}}</td></tr>
-<tr><td>管家模型</td><td>{{.Features.StewardModel}}</td><td>{{percent .Features.StewardModel .Active30d}}</td></tr>
-<tr><td>MCP 令牌</td><td>{{.Features.MCPToken}}</td><td>{{percent .Features.MCPToken .Active30d}}</td></tr>
-<tr><td>局域网设备</td><td>{{.Features.LANDevices}}</td><td>{{percent .Features.LANDevices .Active30d}}</td></tr>
-<tr><td>参数均衡或卷积</td><td>{{.Features.DSP}}</td><td>{{percent .Features.DSP .Active30d}}</td></tr>
-<tr><td>定时扫描</td><td>{{.Features.ScheduledScan}}</td><td>{{percent .Features.ScheduledScan .Active30d}}</td></tr>
-</tbody></table></section>
-<section><h2>近 30 天的分布 <small lang="en">Distributions</small></h2><div class="groups">
-<div><h3>应用版本</h3>{{template "counts" .Versions}}</div>
-<div><h3>CPU 架构</h3>{{template "counts" .Arch}}</div>
-<div><h3>部署方式</h3><p>容器 {{index .Container "true"}} 个实例<br>其他 {{index .Container "false"}} 个实例</p></div>
-<div><h3>曲目数</h3>{{template "counts" .Library.tracks}}</div>
-<div><h3>发行数</h3>{{template "counts" .Library.releases}}</div>
-<div><h3>启用的成员数</h3>{{template "counts" .Members}}</div>
-<div><h3>启用的插件数</h3>{{template "counts" .Features.Plugins}}</div>
-<div><h3>浏览器输出端数</h3>{{template "counts" .Devices30d.browser}}</div>
-<div><h3>UPnP 输出端数</h3>{{template "counts" .Devices30d.upnp}}</div>
-<div><h3>Google Cast 输出端数</h3>{{template "counts" .Devices30d.cast}}</div>
-<div><h3>AirPlay 输出端数</h3>{{template "counts" .Devices30d.airplay}}</div></div></section>
-</main><footer><p><a href="https://github.com/qlqqs/ROOMusic/blob/main/docs/insights.md">收集了什么、怎么关闭</a> · <a href="/api/v1/summary">汇总 JSON</a></p>
-<p>统计时间 {{.GeneratedAt.Format "2006-01-02 15:04 UTC"}}</p></footer></body></html>
-{{define "counts"}}{{if .}}<table><thead><tr><th>类别</th><th>实例数</th></tr></thead><tbody>{{range $k,$n := .}}<tr><td>{{$k}}</td><td>{{$n}}</td></tr>{{end}}</tbody></table>{{else}}<p>暂无上报</p>{{end}}{{end}}
+<body><div class="page">
+<header class="top">
+  <a class="brand" href="/">ROOMusic</a>
+  <nav aria-label="站点"><a href="https://github.com/qlqqs/ROOMusic">源代码</a><a href="/api/v1/summary">汇总 JSON</a></nav>
+</header>
+<main>
+<div class="hero">
+  <h1>匿名实例统计</h1>
+  <div><p class="figure">{{.Active30d}}</p><p class="figure-label">最近 30 天有心跳的实例</p></div>
+  <p class="side"><strong>{{.Active7d}}</strong><span>其中最近 7 天</span></p>
+  {{if .Active30d}}<p class="lede">ROOMusic 实例每天发来一次匿名心跳，只含分档后的数字和功能开关，不含曲目、账号或地址。下面是最近 30 天有心跳的实例的汇总。</p>
+  {{else}}<p class="lede">还没有实例上报。新安装的实例运行满 24 小时后发送第一次心跳，之后每天一次。</p>{{end}}
+</div>
+{{if .Active30d}}
+<section aria-labelledby="features">
+  <div class="head"><h2 id="features">功能</h2><p>开着这项功能的实例占 30 天活跃实例的比例</p></div>
+  <ul class="meters">{{range .Features}}{{template "row" .}}{{end}}</ul>
+</section>
+<section aria-labelledby="devices">
+  <div class="head"><h2 id="devices">播放设备</h2><p>每个实例 30 天内用过的输出端数</p></div>
+  <div class="grid">{{range .Devices}}{{template "dist" .}}{{end}}</div>
+</section>
+<section aria-labelledby="scale">
+  <div class="head"><h2 id="scale">规模</h2><p>按档位计数，不含精确数字</p></div>
+  <div class="grid">{{range .Scale}}{{template "dist" .}}{{end}}</div>
+</section>
+<section aria-labelledby="env">
+  <div class="head"><h2 id="env">运行环境</h2></div>
+  <div class="grid">{{template "dist" .Versions}}<div class="stack">{{range .EnvSide}}{{template "dist" .}}{{end}}</div></div>
+</section>
+{{end}}
+</main>
+<footer>
+  <p>数字来自各实例自报，同一实例在每个时间段只计一次。统计于 <time datetime="{{.GeneratedAt.Format "2006-01-02T15:04:05Z"}}">{{.GeneratedAt.Format "2006-01-02 15:04 UTC"}}</time>。</p>
+  <nav aria-label="说明"><a href="https://github.com/qlqqs/ROOMusic/blob/main/docs/insights.md">收集了什么、怎么关闭</a><a href="https://github.com/qlqqs/roomusic-site">统计端源代码</a></nav>
+</footer>
+</div></body></html>
+{{define "row"}}<li{{if eq .Count 0}} class="zero"{{end}}><span class="k">{{.Label}}</span><span class="bar" style="{{.Bar}}" aria-hidden="true"></span><span class="n">{{.Count}}</span><span class="p">{{.Share}}</span></li>{{end}}
+{{define "dist"}}<figure class="dist" style="margin:0"><header><h3>{{.Title}}</h3>{{with .Aside}}<span>{{.}}</span>{{end}}</header>
+{{if .Rows}}<ul class="meters">{{range .Rows}}{{template "row" .}}{{end}}</ul>{{else}}<p class="none">暂无上报</p>{{end}}
+{{with .Basis}}<p class="basis">{{.}}</p>{{end}}</figure>{{end}}

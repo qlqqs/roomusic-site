@@ -99,8 +99,8 @@ func TestInsightsCollectorHeartbeatSamples(t *testing.T) {
 	if page.Code != http.StatusOK {
 		t.Fatalf("HTML 汇总返回 %d，期望 200", page.Code)
 	}
-	if !strings.Contains(page.Body.String(), "AirPlay 输出端数") {
-		t.Error("HTML 汇总缺少 AirPlay 输出端数")
+	if !strings.Contains(page.Body.String(), "<h3>AirPlay</h3><span>100% 用过</span>") {
+		t.Error("HTML 汇总缺少 AirPlay 使用情况")
 	}
 }
 
@@ -217,17 +217,29 @@ func TestInsightsCollectorSummaryAndPage(t *testing.T) {
 	if page.Code != http.StatusOK || page.Header().Get("Content-Type") != "text/html; charset=utf-8" {
 		t.Fatalf("HTML 汇总响应 %d %v", page.Code, page.Header())
 	}
+	html := page.Body.String()
 	for _, fragment := range []string{
-		"ROOMusic 匿名实例统计", "Instance insights", "最近 7 天<strong>1</strong>", "最近 30 天<strong>2</strong>",
-		"自动整理</td><td>1</td><td>50.0%", "<td>1.2.3</td><td>1</td>", "<td>arm64</td><td>1</td>",
-		"docs/insights.md", "收集了什么、怎么关闭", `href="/api/v1/summary"`,
+		"<title>ROOMusic 匿名实例统计</title>",
+		`<p class="figure">2</p><p class="figure-label">最近 30 天有心跳的实例</p>`,
+		"<strong>1</strong><span>其中最近 7 天</span>",
+		`docs/insights.md">收集了什么、怎么关闭</a>`,
+		`href="/api/v1/summary"`,
 	} {
-		if !strings.Contains(page.Body.String(), fragment) {
+		if !strings.Contains(html, fragment) {
 			t.Errorf("HTML 汇总缺少 %q", fragment)
 		}
 	}
-	if strings.Contains(strings.ToLower(page.Body.String()), collectorFixtureID) {
-		t.Error("HTML 汇总暴露了实例 ID")
+	for _, label := range []string{"自动整理", "1.2.3", "arm64"} {
+		_, rest, found := strings.Cut(html, `<span class="k">`+label+"</span>")
+		row, _, closed := strings.Cut(rest, "</li>")
+		if !found || !closed || !strings.Contains(row, `<span class="n">1</span><span class="p">50%</span>`) {
+			t.Errorf("HTML 汇总的 %q 行应显示 1 个实例和 50%%", label)
+		}
+	}
+	for _, id := range []string{collectorFixtureID, older.InstanceID} {
+		if strings.Contains(strings.ToLower(html), id) {
+			t.Error("HTML 汇总暴露了实例 ID")
+		}
 	}
 }
 
