@@ -1,10 +1,10 @@
-name: roomusic-insights
+name: roomusic-site
 services:
-  insights:
-    container_name: roomusic-insights
+  site:
+    container_name: roomusic-site
     build:
       context: ../..
-      dockerfile: deploy/insights/Dockerfile
+      dockerfile: deploy/site/Dockerfile
     restart: unless-stopped
     # 端口只发布在宿主机回环地址，只有本机的反向代理能连进来。
     ports:

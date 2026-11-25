@@ -7,7 +7,7 @@
 | 目录 | 内容 | 对外地址 |
 | --- | --- | --- |
 | `insights/` | 统计端 `roomusic-insights`（Go）：接收各实例的匿名心跳，公开汇总接口与使用统计页 | `https://roomusic.org/stats`、`/api/v1/` |
-| `deploy/insights/` | 统计端的 Compose、Dockerfile 与部署说明 | |
+| `deploy/site/` | 门户（容器 `roomusic-site`，含统计端与门户页面）的 Compose、Dockerfile 与部署说明 | |
 | `site/` | 预留：门户页面 | `https://roomusic.org/` 下的其他路径 |
 | `docs/` | 心跳格式与统计端合同 | |
 
@@ -28,7 +28,7 @@ mise exec -- go test ./...
 
 ## 部署
 
-见 [deploy/insights/README.md](deploy/insights/README.md)。
+见 [deploy/site/README.md](deploy/site/README.md)。
 
 ## 许可
 
