@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 重新生成首页的展示字体子集：改了标题文字后运行一次。
-# 中文标题用思源宋体：h1 用 Heavy，其余标题用 Light，只取 index.html 里用到的汉字；拉丁字母与数字用 Cormorant Garamond。
+# 中文标题用思源宋体：h1 用 Heavy，其余标题用 Light，只取 index.html 里用到的汉字；拉丁字母与数字用 Cormorant Garamond，h1 里的拉丁字母用 Bold。
 # 字体以 SIL OFL 1.1 授权，见 OFL.txt。
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -28,3 +28,4 @@ fetch 'Noto+Serif+SC:wght@300' "$zh" noto-serif-sc-300.woff2
 fetch 'Noto+Serif+SC:wght@900' "$zh_h1" noto-serif-sc-900.woff2
 fetch 'Cormorant+Garamond:wght@300' "$latin" cormorant-300.woff2
 fetch 'Cormorant+Garamond:wght@500' "$latin" cormorant-500.woff2
+fetch 'Cormorant+Garamond:wght@700' "$latin" cormorant-700.woff2

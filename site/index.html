@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ROOMusic</title>
-<meta name="description" content="装在自己机器上的音乐库：按专辑、版本、碟和曲目理解你的音乐，一家人各用各的账号，在浏览器里听或推到家里的音箱。">
+<title>ROOMusic · 你的私人 AI 音乐管家与串流服务</title>
+<meta name="description" content="你的私人 AI 音乐管家与串流服务：装在自己的机器上，AI 管家补全和修正曲库资料，每项改动都能撤销；同一张专辑的不同版本分得清楚，在浏览器里听或推到家里的音箱。">
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/noto-serif-sc-900.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -10,6 +10,7 @@
 @font-face{font-family:"ROOM Serif SC";src:url(/fonts/noto-serif-sc-900.woff2) format("woff2");font-weight:900;font-display:swap}
 @font-face{font-family:"ROOM Cormorant";src:url(/fonts/cormorant-300.woff2) format("woff2");font-weight:300;font-display:swap}
 @font-face{font-family:"ROOM Cormorant";src:url(/fonts/cormorant-500.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"ROOM Cormorant";src:url(/fonts/cormorant-700.woff2) format("woff2");font-weight:700 900;font-display:swap}
 :root{
   color-scheme:light;
   --paper:#f3f2f2;--card:#f8f7f6;
@@ -158,7 +159,7 @@ footer ul{display:flex;flex-wrap:wrap;gap:8px 24px}
   .top nav .hide-s{display:none}
   .hero{padding:16px 0 72px}
   .intro{grid-template-columns:minmax(0,1fr);gap:24px}
-  /* “私人音乐管家”六个字刚好排满一行 */
+  /* “AI 音乐管家”刚好排满一行 */
   .hero h1{font-size:calc((100vw - 40px) / 6.3)}
   .lead{font-size:17px}
   .sorter{margin-top:44px}
@@ -198,9 +199,9 @@ footer ul{display:flex;flex-wrap:wrap;gap:8px 24px}
   <main>
   <section class="hero" aria-labelledby="hero-title">
     <div class="intro">
-      <h1 id="hero-title"><small>强大的</small><span>私人音乐管家</span></h1>
+      <h1 id="hero-title"><small>你的私人</small><span>AI 音乐管家</span></h1>
       <div>
-      <p class="lead"><b>ROOMusic 装在你自己的机器上。</b>它不只是列出文件夹：同一张专辑的不同版本、碟和曲目都分得清楚。家里人各用各的账号，在浏览器里听，或者推到家里的音箱。</p>
+      <p class="lead"><b>ROOMusic 装在你自己的机器上。</b>AI 管家帮你补全和修正曲库资料，每项改动都能撤销；同一张专辑的不同版本、碟和曲目都分得清楚。家里人各用各的账号，在浏览器里听，或者推到家里的音箱。</p>
       <div class="actions">
         <a class="btn primary" href="#install"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>安装</a>
         <a class="btn" href="https://github.com/qlqqs/ROOMusic"><svg class="icon" aria-hidden="true"><use href="#i-gh"/></svg>查看源代码</a>
@@ -233,6 +234,14 @@ footer ul{display:flex;flex-wrap:wrap;gap:8px 24px}
 
   <section class="section" id="features" aria-labelledby="features-title">
     <header><h2 id="features-title">能做什么</h2><p>一个管理员负责整理音乐库，其他成员各自听歌、收藏、建歌单。扫描只读，从不改动你的音乐文件。</p></header>
+    <article class="feature"><h3>管家</h3><div>
+      <p>接入你自己的模型服务后，用对话查曲库、放歌、整理资料；修改前可以先让你确认，也可以交给另一次模型调用审查。Claude Code 等 MCP 客户端也能连进来。</p>
+      <p>OpenAI、Anthropic、Gemini、DeepSeek 等云端服务和 Ollama、LM Studio 等本机模型都能用；不配模型，听歌和按资料库补全照常进行。</p>
+    </div></article>
+    <article class="feature"><h3>资料自己补全</h3><div>
+      <p>打开自动整理后，从 MusicBrainz 等来源补封面、歌词、空着的发行信息，以及艺人的图片和简介；拿不准的交给模型判断，开放资料库里查不到的艺人可以联网查找并附上引用的网页。</p>
+      <p>管理员也可以手动修正发行信息、调整归组、合并或拆分艺人。所有修改都能撤销，重新扫描不会覆盖。</p>
+    </div></article>
     <article class="feature"><h3>在浏览器里听</h3><div>
       <p>服务器统一解码，ALAC、DSD 和 CUE 分轨在浏览器里都能直接播放。支持无缝播放、交叉渐变和音量均衡，歌词逐行同步。</p>
       <p>网页可以装到手机主屏幕，锁屏界面能看到正在播放并控制；也可以在一个页面上遥控另一台设备的播放。</p>
@@ -251,13 +260,6 @@ footer ul{display:flex;flex-wrap:wrap;gap:8px 24px}
         <li><b>Headroom</b><span>−3 dB</span></li>
         <li><b>AirPlay</b><span>客厅</span></li>
       </ol>
-    </div></article>
-    <article class="feature"><h3>资料自己补全</h3><div>
-      <p>打开自动整理后，从 MusicBrainz 等来源补封面、歌词、空着的发行信息，以及艺人的图片和简介；拿不准的交给模型判断，开放资料库里查不到的艺人可以联网查找并附上引用的网页。</p>
-      <p>管理员也可以手动修正发行信息、调整归组、合并或拆分艺人。所有修改都能撤销，重新扫描不会覆盖。</p>
-    </div></article>
-    <article class="feature"><h3>管家</h3><div>
-      <p>接入你自己的模型服务后，用对话查曲库、放歌、整理资料；修改前可以先让你确认，也可以交给另一次模型调用审查。Claude Code 等 MCP 客户端也能连进来。</p>
     </div></article>
     <article class="feature"><h3>一家人一起用</h3><div>
       <p>管理员添加成员，每人有自己的播放历史、收藏和歌单，可以设置成员之间是否共享局域网设备。数据库每天自动备份，升级前也会先备份。</p>
